@@ -17,8 +17,10 @@ Every endpoint needs a valid token unless its path is listed in `app.security.pu
 ```java
 @GetMapping("/reports")
 @PreAuthorize("hasRole('ADMIN')")
-List<Report> reports(@CurrentUserId Long userId) { ... }
+List<Report> reports(Caller caller) { ... }
 ```
+
+`Caller` is the signed-in user. It has their `id()` and `roles()`, taken from the token.
 
 ## The first administrator
 
@@ -36,7 +38,7 @@ Each client address can then try to sign in or sign up 10 times, and gets one mo
 
 If Valkey is down, people can still sign in, without the limit.
 
-**Behind a load balancer or proxy**, all requests seem to come from the proxy, so everyone would share one limit. Set `SERVER_FORWARD_HEADERS_STRATEGY=framework` on the gateway to use the address the proxy reports. Only do this if clients cannot reach the gateway directly, because they could otherwise report any address they like.
+**Behind a load balancer or proxy**, all requests seem to come from the proxy, so everyone would share one limit. Set `TRUSTED_PROXIES` in `.env` to the number of proxies in front of the gateway, usually `1`, to use the address that your proxy saw. Only do this if clients cannot reach the gateway directly, because they could otherwise claim any address they like.
 
 ## Before you go to production
 
@@ -48,9 +50,13 @@ chmod 644 secrets/jwt.pem   # the container runs as another user and must be abl
 echo 'JWT_PRIVATE_KEY_LOCATION=file:/run/secrets/jwt.pem' >> .env
 ```
 
-**Change the passwords** in `.env` before the database volume is created.
+**Change the passwords** in `.env`, with a different one for each service, before the database volume is created.
 
 **Set `CORS_ALLOWED_ORIGINS`** to the address of your web app.
+
+**Turn off the API docs** with `API_DOCS_ENABLED=false`, unless your API is meant to be public.
+
+**Set `EUREKA_SELF_PRESERVATION=true`**, so that a network fault does not make the naming server forget your services.
 
 **Put HTTPS in front of the gateway**, and do not publish the ports of the services behind it.
 

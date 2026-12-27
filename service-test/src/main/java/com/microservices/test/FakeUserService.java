@@ -37,7 +37,7 @@ public class FakeUserService implements AutoCloseable {
 	private record Answer(int status, String json) {
 	}
 
-	private final RSAKey key = newKey();
+	private volatile RSAKey key = newKey();
 
 	private final Map<String, Answer> answers = new ConcurrentHashMap<>();
 
@@ -58,8 +58,18 @@ public class FakeUserService implements AutoCloseable {
 			exchange.getResponseBody().write(body);
 			exchange.close();
 		});
-		respond("/.well-known/jwks.json", 200, new JWKSet(key.toPublicJWK()).toString());
+		publishKey();
 		server.start();
+	}
+
+	/** What happens when the user service restarts without a permanent key. */
+	public void changeKey() {
+		key = newKey();
+		publishKey();
+	}
+
+	private void publishKey() {
+		respond("/.well-known/jwks.json", 200, new JWKSet(key.toPublicJWK()).toString());
 	}
 
 	public String url() {

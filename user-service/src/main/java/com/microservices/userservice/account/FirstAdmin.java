@@ -1,6 +1,7 @@
 package com.microservices.userservice.account;
 
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,6 +10,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 /** Creates an administrator at startup when app.admin is configured and that user does not exist yet. */
 @Component
@@ -34,13 +36,20 @@ class FirstAdmin implements ApplicationRunner {
 
 	@Override
 	public void run(ApplicationArguments args) {
-		if (!StringUtils.hasText(settings.username()) || !StringUtils.hasText(settings.password())
-				|| users.existsByUsername(User.normalise(settings.username()))) {
+		boolean configured = Stream.of(settings.username(), settings.email(), settings.password())
+				.allMatch(StringUtils::hasText);
+		if (!configured || users.existsByUsername(User.normalise(settings.username()))) {
 			return;
 		}
-		accounts.create(new SignUpRequest("Administrator", settings.username(), settings.email(), settings.password()),
-				Set.of(Role.USER, Role.ADMIN));
-		log.info("Created the first administrator, {}", settings.username());
+		try {
+			accounts.create(
+					new SignUpRequest("Administrator", settings.username(), settings.email(), settings.password()),
+					Set.of(Role.USER, Role.ADMIN));
+			log.info("Created the first administrator, {}", settings.username());
+		}
+		catch (ResponseStatusException ex) {
+			log.warn("Could not create the first administrator, {}: {}", settings.username(), ex.getReason());
+		}
 	}
 
 }

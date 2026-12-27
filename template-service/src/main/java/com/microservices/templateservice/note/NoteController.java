@@ -2,10 +2,9 @@ package com.microservices.templateservice.note;
 
 import java.net.URI;
 
-import com.microservices.common.security.CurrentUserId;
+import com.microservices.common.security.Caller;
 import com.microservices.templateservice.user.UserServiceClient;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 import org.springframework.data.domain.Pageable;
@@ -42,26 +41,25 @@ class NoteController {
 	}
 
 	@GetMapping
-	PagedModel<NoteResponse> list(Pageable page, @CurrentUserId Long userId) {
-		return new PagedModel<>(notes.list(userId, page).map(NoteResponse::of));
+	PagedModel<NoteResponse> list(Pageable page, Caller caller) {
+		return new PagedModel<>(notes.list(caller, page).map(NoteResponse::of));
 	}
 
 	@GetMapping("/{id}")
-	NoteResponse read(@PathVariable Long id, @CurrentUserId Long userId, HttpServletRequest request) {
-		Note note = notes.find(id, userId, request.isUserInRole("ADMIN"));
+	NoteResponse read(@PathVariable Long id, Caller caller) {
+		Note note = notes.find(id, caller);
 		return NoteResponse.of(note, users.find(note.getCreatedBy()).name());
 	}
 
 	@PutMapping("/{id}")
-	NoteResponse change(@PathVariable Long id, @Valid @RequestBody NoteRequest change, @CurrentUserId Long userId,
-			HttpServletRequest request) {
-		return NoteResponse.of(notes.change(id, change, userId, request.isUserInRole("ADMIN")));
+	NoteResponse change(@PathVariable Long id, @Valid @RequestBody NoteRequest change, Caller caller) {
+		return NoteResponse.of(notes.change(id, change, caller));
 	}
 
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void delete(@PathVariable Long id, @CurrentUserId Long userId, HttpServletRequest request) {
-		notes.delete(id, userId, request.isUserInRole("ADMIN"));
+	void delete(@PathVariable Long id, Caller caller) {
+		notes.delete(id, caller);
 	}
 
 }

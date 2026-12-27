@@ -5,7 +5,6 @@ import java.util.TreeMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -39,13 +38,6 @@ class ApiErrors extends ResponseEntityExceptionHandler {
 		problem.setDetail("Some fields are not valid.");
 		problem.setProperty("errors", errors);
 		return handleExceptionInternal(ex, problem, headers, status, request);
-	}
-
-	/** Sorting a list by a field that does not exist. */
-	@ExceptionHandler
-	ProblemDetail unknownSortField(PropertyReferenceException ex) {
-		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-				"Cannot sort by '" + ex.getPropertyName() + "'.");
 	}
 
 	/** Everything unexpected. The details go to the log, not to the caller. */

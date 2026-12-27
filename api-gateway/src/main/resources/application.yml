@@ -83,6 +83,7 @@ springdoc:
 app:
   sign-in-limit:
     attempts-per-minute: ${SIGN_IN_ATTEMPTS_PER_MINUTE:10}
+    trusted-proxies: ${TRUSTED_PROXIES:0}
   security:
     public-paths: /auth/**, /.well-known/jwks.json, /actuator/health/**, /docs/**, /swagger-ui.html, /swagger-ui/**, /webjars/**, /v3/api-docs/swagger-config
   cors:

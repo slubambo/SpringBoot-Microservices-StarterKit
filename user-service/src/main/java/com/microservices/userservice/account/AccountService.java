@@ -1,5 +1,6 @@
 package com.microservices.userservice.account;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 import com.microservices.userservice.token.TokenService;
@@ -15,6 +16,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AccountService {
+
+	/** What BCrypt can handle. A letter outside the English alphabet takes two bytes or more. */
+	private static final int MAX_PASSWORD_BYTES = 72;
 
 	private final UserRepository users;
 
@@ -36,6 +40,9 @@ public class AccountService {
 	}
 
 	AccountDetails create(SignUpRequest request, Set<Role> roles) {
+		if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That password is too long.");
+		}
 		User user = new User(request.name(), request.username(), request.email(),
 				passwordEncoder.encode(request.password()), roles);
 		try {

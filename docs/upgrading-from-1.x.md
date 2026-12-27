@@ -34,7 +34,7 @@ Java is only needed to work on the code. Update Spring Boot and Spring Cloud tog
 | `MYSQL_ROOT_PASSWORD` | `POSTGRES_PASSWORD` |
 | `DB_PORT` | `POSTGRES_PORT` |
 | `DB_USERNAME`, `USER_DB_NAME`, `TEMPLATE_DB_NAME` | Removed. Each service has a database and login named after it |
-| `DB_PASSWORD` | `SERVICE_DB_PASSWORD` |
+| `DB_PASSWORD` | `USER_SERVICE_DB_PASSWORD` and `TEMPLATE_SERVICE_DB_PASSWORD` |
 | `JWT_SECRET` | `JWT_PRIVATE_KEY_LOCATION`, see [Security](security.md#before-you-go-to-production) |
 | `JWT_EXPIRATION_MS=10800000` | `JWT_LIFETIME=3h`. The default is now one hour |
 | `CORS_ALLOWED_ORIGINS=*` | A list of addresses. The default allows `localhost:3000` and `localhost:5173` |
@@ -56,7 +56,7 @@ Errors now use the Problem Details format, with the content type `application/pr
 
 | 1.x | 2.0 |
 | --- | --- |
-| Reading the `session-user` header | A `@CurrentUserId Long userId` parameter |
+| Reading the `session-user` header | A `Caller caller` parameter in the controller method |
 | Checking the user type yourself | `@PreAuthorize("hasRole('ADMIN')")` |
 | `JWT_SECRET` in each service | Nothing. The `service-common` module gets the public key from the user service |
 | `ddl-auto=update` or SQL files run at startup | Flyway files in `db/migration` |
@@ -67,10 +67,26 @@ Everyone has to sign in again after the upgrade, because old tokens are not acce
 
 ## Moving users
 
-People can keep their passwords. For each row of the old `users` table, add a row to the new one:
+People can keep their passwords. For each row of the old `user` table, add a row to the new `users` table:
 
+- Write the username and email in lower case. The new version looks them up that way, so `JohnDoe` could not sign in otherwise. First check that no two users become the same.
 - Put `{bcrypt}` in front of the password hash. The new version uses it to see how the password was stored.
 - Set `status` to `ACTIVE` for everyone who may sign in.
 - Add a row to `user_roles` with the user's id and the role's name, `USER` or `ADMIN`, without the old `ROLE_` prefix.
 
-The new tables are in `user-service/src/main/resources/db/migration/V1__create_users.sql`.
+For example:
+
+```sql
+insert into users (id, name, username, email, password, status, created_at, updated_at)
+values (7, 'John Doe', 'johndoe', 'john@example.com', '{bcrypt}$2a$10$...', 'ACTIVE', now(), now());
+
+insert into user_roles (user_id, role) values (7, 'USER');
+```
+
+If you keep the old ids, as above, tell the database where to continue. Otherwise new sign-ups fail:
+
+```sql
+select setval(pg_get_serial_sequence('users', 'id'), (select max(id) from users));
+```
+
+To open the new database, run `docker compose exec postgres psql -U postgres user_service`.

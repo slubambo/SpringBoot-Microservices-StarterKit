@@ -3,6 +3,17 @@
 #   docker compose up -d --build --wait && ./scripts/smoke-test.sh
 set -euo pipefail
 
+# Use the settings in .env, unless they are already set. Docker Compose does the same.
+ENV_FILE="$(dirname "$0")/../.env"
+if [ -f "$ENV_FILE" ]; then
+  while IFS='=' read -r name value || [ -n "$name" ]; do
+    if [[ "$name" =~ ^[A-Z_]+$ ]] && [ -z "${!name+set}" ]; then
+      value="${value%$'\r'}"
+      export "$name=$value"
+    fi
+  done < "$ENV_FILE"
+fi
+
 GATEWAY="${GATEWAY_URL:-http://localhost:${API_GATEWAY_PORT:-18765}}"
 JSON="Content-Type: application/json"
 NAME="smoke$(date +%s | tail -c 8)"

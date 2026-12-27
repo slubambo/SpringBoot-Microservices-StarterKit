@@ -29,11 +29,15 @@ _Avoid_: Add-on, plugin, extra
 ### People and trust
 
 **User**:
-A person with an account in the user service.
-_Avoid_: Account, member, customer
+A person who has signed up, and so has an **Account**.
+_Avoid_: Member, customer
+
+**Account**:
+What the user service keeps about one **User**: name, username, email, password, **Status** and **Roles**.
+_Avoid_: Profile
 
 **Status**:
-Whether a **User** may sign in. Only an active user can.
+Whether an **Account** can be used to sign in. Only an active one can.
 _Avoid_: State, enabled flag
 
 **Role**:

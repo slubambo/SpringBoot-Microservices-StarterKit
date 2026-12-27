@@ -64,7 +64,7 @@ repeat_for_new_service() {
     if [[ "$line" =~ ^\ *(-\ (id|name):\ (docs-)?)?template-service:?$ ]]; then
       depth="${#indent}"
       block="$line"$'\n'
-    elif [[ "$line" =~ \<module\>template-service|^TEMPLATE_SERVICE_PORT= ]]; then
+    elif [[ "$line" =~ \<module\>template-service|^\ *TEMPLATE_SERVICE_(PORT|DB_PASSWORD)[=:] ]]; then
       printf '%s\n' "$line" | rename
     fi
   done

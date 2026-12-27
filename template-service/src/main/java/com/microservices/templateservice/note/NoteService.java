@@ -1,5 +1,7 @@
 package com.microservices.templateservice.note;
 
+import com.microservices.common.security.Caller;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -23,28 +25,28 @@ class NoteService {
 	}
 
 	@Transactional(readOnly = true)
-	Page<Note> list(Long userId, Pageable page) {
-		return notes.findByCreatedBy(userId, page);
+	Page<Note> list(Caller caller, Pageable page) {
+		return notes.findByCreatedBy(caller.id(), page);
 	}
 
 	@Transactional(readOnly = true)
-	Note find(Long id, Long userId, boolean isAdmin) {
+	Note find(Long id, Caller caller) {
 		// The same answer for "does not exist" and "not yours", so that nobody can probe for notes
-		return notes.findById(id).filter(note -> isAdmin || note.wasWrittenBy(userId)).orElseThrow(
+		return notes.findById(id).filter(note -> caller.isAdmin() || note.wasWrittenBy(caller.id())).orElseThrow(
 				() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "There is no note " + id + "."));
 	}
 
-	Note change(Long id, NoteRequest request, Long userId, boolean isAdmin) {
-		Note note = find(id, userId, isAdmin);
-		if (!note.wasWrittenBy(userId)) {
+	Note change(Long id, NoteRequest request, Caller caller) {
+		Note note = find(id, caller);
+		if (!note.wasWrittenBy(caller.id())) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the author can change a note.");
 		}
 		note.change(request.title(), request.body());
 		return notes.saveAndFlush(note);
 	}
 
-	void delete(Long id, Long userId, boolean isAdmin) {
-		notes.delete(find(id, userId, isAdmin));
+	void delete(Long id, Caller caller) {
+		notes.delete(find(id, caller));
 	}
 
 }
