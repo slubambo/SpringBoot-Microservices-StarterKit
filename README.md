@@ -7,7 +7,7 @@ A working set of Spring Boot microservices to start your own project from. Sign-
 
 Built with Java 25, Spring Boot 4.2, Spring Cloud 2026.0 and PostgreSQL 18.
 
-Coming from version 1? Read [Upgrading from 1.x](docs/upgrading-from-1.x.md).
+Coming from an older version? Read [Upgrading from 2.x](docs/upgrading-from-2.x.md) or [from 1.x](docs/upgrading-from-1.x.md).
 
 ## Quick start
 
@@ -128,7 +128,7 @@ Go through [the security checklist](docs/security.md#before-you-go-to-production
 
 ## Publishing images
 
-Pushing a version tag, such as `v2.0.0`, builds the images for amd64 and arm64 and pushes them to Docker Hub, tagged with the version and `latest`. It then starts the published images and tries them out. This needs two repository secrets: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+Pushing a version tag, such as `v3.0.0`, builds the images for amd64 and arm64 and pushes them to Docker Hub, tagged with the version and `latest`. It then starts the published images and tries them out. This needs two repository secrets: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
 
 To publish from your own machine:
 
@@ -136,6 +136,13 @@ To publish from your own machine:
 docker login
 DOCKERHUB_USERNAME=your-name IMAGE_TAG=latest ./scripts/build-and-push-images.sh
 ```
+
+## Older versions
+
+Every [released version](https://github.com/slubambo/SpringBoot-Microservices-StarterKit/releases) stays available, with its images on Docker Hub. To use 2.0.0, for example:
+
+1. Get its files with `git checkout v2.0.0`.
+2. Set `IMAGE_TAG=v2.0.0` in `.env`. With `latest`, Docker can download images of the newest version, which do not fit the older files.
 
 ## More
 
