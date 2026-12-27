@@ -36,3 +36,22 @@ jobs:
           # Test versions, such as v2.1.0-rc1, do not become "latest"
           IMAGE_TAG: ${{ github.ref_type != 'tag' && (inputs.image_tag || 'latest') || contains(github.ref_name, '-') && github.ref_name || format('{0} latest', github.ref_name) }}
         run: ./scripts/build-and-push-images.sh
+
+  # What people get without --build, so it has to work before anyone else pulls it
+  try-out:
+    name: Smoke test the published images
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      IMAGE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.image_tag || 'latest' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the stack from Docker Hub, without building
+        run: docker compose up -d --no-build --pull always --wait --wait-timeout 240
+      - name: Use the stack like a new user
+        run: ./scripts/smoke-test.sh
+      - name: Show logs
+        if: failure()
+        run: docker compose ps -a && docker compose logs --tail=200
