@@ -50,6 +50,9 @@ services:
         condition: service_healthy
       naming-server:
         condition: service_healthy
+      config-server:
+        condition: service_healthy
+        required: false # Only there when it is listed in COMPOSE_PROFILES
     environment:
       SERVER_PORT: 8000
       DB_HOST: postgres
@@ -61,6 +64,8 @@ services:
       TRACE_SAMPLING: ${TRACE_SAMPLING:-1.0}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://services:${NAMING_SERVER_PASSWORD:-naming-server-dev-only}@naming-server:8761/eureka
+      CONFIG_SERVER_URL: http://config-server:8888
+      CONFIG_SERVER_PASSWORD: ${CONFIG_SERVER_PASSWORD:-config-server-dev-only}
       JWT_ISSUER: ${JWT_ISSUER:-https://starter-kit.example}
       JWT_LIFETIME: ${JWT_LIFETIME:-1h}
       JWT_PRIVATE_KEY_LOCATION: ${JWT_PRIVATE_KEY_LOCATION:-}
@@ -86,6 +91,9 @@ services:
         condition: service_healthy
       naming-server:
         condition: service_healthy
+      config-server:
+        condition: service_healthy
+        required: false # Only there when it is listed in COMPOSE_PROFILES
     environment:
       SERVER_PORT: 8100
       DB_HOST: postgres
@@ -96,6 +104,8 @@ services:
       TRACE_SAMPLING: ${TRACE_SAMPLING:-1.0}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://services:${NAMING_SERVER_PASSWORD:-naming-server-dev-only}@naming-server:8761/eureka
+      CONFIG_SERVER_URL: http://config-server:8888
+      CONFIG_SERVER_PASSWORD: ${CONFIG_SERVER_PASSWORD:-config-server-dev-only}
       JWKS_URI: http://user-service:8000/.well-known/jwks.json
       TOKEN_URI: http://user-service:8000/token
       SERVICE_SECRET: ${TEMPLATE_SERVICE_SECRET:-template-service-dev-only}
@@ -113,6 +123,9 @@ services:
     depends_on:
       naming-server:
         condition: service_healthy
+      config-server:
+        condition: service_healthy
+        required: false # Only there when it is listed in COMPOSE_PROFILES
       user-service:
         condition: service_healthy
       template-service:
@@ -128,6 +141,8 @@ services:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-0}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://services:${NAMING_SERVER_PASSWORD:-naming-server-dev-only}@naming-server:8761/eureka
+      CONFIG_SERVER_URL: http://config-server:8888
+      CONFIG_SERVER_PASSWORD: ${CONFIG_SERVER_PASSWORD:-config-server-dev-only}
       JWKS_URI: http://user-service:8000/.well-known/jwks.json
       TOKEN_URI: http://user-service:8000/token
       SERVICE_SECRET: ${API_GATEWAY_SECRET:-api-gateway-dev-only}
@@ -146,6 +161,24 @@ services:
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-13000}:3000"
       - "127.0.0.1:${OTLP_PORT:-14318}:4318" # For services started outside Docker
+
+  # Hands out the settings in the settings folder to the gateway and the services
+  config-server:
+    image: ${DOCKERHUB_USERNAME:-slubambo}/springboot-ms-config-server:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      args:
+        SERVICE: config-server
+    profiles: [config-server]
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8888
+      SETTINGS_FOLDERS: file:/settings
+      CONFIG_SERVER_PASSWORD: ${CONFIG_SERVER_PASSWORD:-config-server-dev-only}
+    volumes:
+      - ./settings:/settings:ro
+    ports:
+      - "127.0.0.1:${CONFIG_SERVER_PORT:-18888}:8888"
 
   # Counts sign-in attempts. Valkey is the open-source continuation of Redis.
   valkey:

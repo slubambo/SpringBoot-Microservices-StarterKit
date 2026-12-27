@@ -1,0 +1,5 @@
+# Settings for template-service only. They win over application.yml next to this file.
+spring:
+  http:
+    clients:
+      read-timeout: 2s

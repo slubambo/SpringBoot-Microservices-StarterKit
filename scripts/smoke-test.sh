@@ -85,6 +85,15 @@ check "the API docs page opens" 200 -L "$GATEWAY/swagger-ui.html"
 
 check "a normal user cannot list users" 403 "$GATEWAY/user" -H "Authorization: Bearer $TOKEN"
 
+# The optional parts are checked when COMPOSE_PROFILES lists them, as it does for Docker Compose
+case ",${COMPOSE_PROFILES:-}," in *,config-server,*)
+  check "the config server needs a password" 401 "http://localhost:${CONFIG_SERVER_PORT:-18888}/template-service/default"
+  # settings/application.yml limits the size of a page to 100
+  check "a service asks the config server for its settings" 200 "$GATEWAY/template/notes?size=1000" \
+    -H "Authorization: Bearer $TOKEN"
+  case "$BODY" in *'"size":100,'*) ;; *) echo "FAIL  the page size is not limited: $BODY"; exit 1 ;; esac
+esac
+
 check "the user can sign out" 204 -X POST "$GATEWAY/auth/sign-out" -H "Authorization: Bearer $TOKEN"
 check "their token no longer works" 401 "$GATEWAY/user/me" -H "Authorization: Bearer $TOKEN"
 
@@ -94,7 +103,6 @@ if [ -n "${ADMIN_USERNAME:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
   check "an admin can list users" 200 "$GATEWAY/user" -H "Authorization: Bearer $(token)"
 fi
 
-# The optional parts are checked when COMPOSE_PROFILES lists them, as it does for Docker Compose
 case ",${COMPOSE_PROFILES:-}," in *,observability,*)
   GRAFANA="http://localhost:${GRAFANA_PORT:-13000}/api/datasources/proxy/uid"
   QUERY='{resource.service.name="api-gateway"} && {resource.service.name="template-service"} && {resource.service.name="user-service"}'

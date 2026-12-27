@@ -1,0 +1,7 @@
+# Settings for every service, handed out by the config server when that part is on.
+# This example limits how many items a client can ask for in one page.
+spring:
+  data:
+    web:
+      pageable:
+        max-page-size: 100

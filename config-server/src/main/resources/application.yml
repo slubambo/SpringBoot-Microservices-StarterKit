@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: config-server
+  profiles:
+    active: native # Reads the settings from a folder. To use a Git repository instead, see docs/config-server.md
+  cloud:
+    config:
+      server:
+        native:
+          # The settings folder of this project, from its root or from a module. Docker Compose mounts it.
+          search-locations: ${SETTINGS_FOLDERS:file:./settings,file:../settings}
+          add-label-locations: false
+  security:
+    user:
+      name: services
+      password: ${CONFIG_SERVER_PASSWORD:config-server-dev-only}
+
+server:
+  port: ${SERVER_PORT:8888}
