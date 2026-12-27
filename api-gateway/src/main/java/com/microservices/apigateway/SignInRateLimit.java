@@ -71,7 +71,8 @@ class SignInRateLimit implements GlobalFilter, Ordered {
 
 	private static boolean isLimited(ServerHttpRequest request) {
 		return request.getMethod() == HttpMethod.POST
-				&& LIMITED_PATHS.matches(request.getPath().pathWithinApplication());
+				&& LIMITED_PATHS.matches(request.getPath().pathWithinApplication())
+				&& !request.getPath().value().equals(ServiceTokens.SIGN_OUT); // Cannot be used to guess passwords
 	}
 
 	private String clientAddress(ServerWebExchange exchange) {

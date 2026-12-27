@@ -81,8 +81,11 @@ class SignInRateLimitTests {
 					.isEqualTo(429);
 		}
 
+		// Only guessing is stopped. People who are signed in can go on, and can sign out.
+		userService.respond("/auth/sign-out", 200, "{}");
 		String token = userService.tokenFor(7, "amina", "USER");
 		client.get().uri("/user/me").headers(headers -> headers.setBearerAuth(token)).exchange().expectStatus().isOk();
+		client.post().uri("/auth/sign-out").headers(headers -> headers.setBearerAuth(token)).exchange().expectStatus().isOk();
 	}
 
 	@Test

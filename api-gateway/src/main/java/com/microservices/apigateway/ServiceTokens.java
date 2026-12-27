@@ -43,7 +43,7 @@ class ServiceTokens implements GlobalFilter {
 
 	private static final Duration TIMEOUT = Duration.ofSeconds(3);
 
-	private static final String SIGN_OUT = "/auth/sign-out";
+	static final String SIGN_OUT = "/auth/sign-out";
 
 	private record Answer(@JsonProperty("access_token") String token, @JsonProperty("expires_in") long seconds) {
 	}
