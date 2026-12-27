@@ -15,6 +15,10 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+  cloud:
+    config:
+      import-check:
+        enabled: false # The config server is only used when the "config-server" profile is on
   security:
     oauth2:
       resourceserver:

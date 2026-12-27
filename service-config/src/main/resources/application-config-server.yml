@@ -1,0 +1,9 @@
+# Used when the "config-server" profile is on. Settings from the config server win over those in
+# the service's own application.yml. Environment variables win over both.
+spring:
+  config:
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  cloud:
+    config:
+      username: services
+      password: ${CONFIG_SERVER_PASSWORD:config-server-dev-only}

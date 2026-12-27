@@ -39,7 +39,7 @@ jobs:
           - stack: basic
             profiles: ''
           - stack: all optional parts
-            profiles: observability,rate-limit
+            profiles: observability,rate-limit,config-server
     env:
       COMPOSE_PROFILES: ${{ matrix.profiles }}
       ADMIN_USERNAME: admin

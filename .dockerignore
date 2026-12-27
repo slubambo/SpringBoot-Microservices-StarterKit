@@ -12,3 +12,4 @@ docker/postgres
 docker-compose.yml
 Dockerfile
 secrets
+settings

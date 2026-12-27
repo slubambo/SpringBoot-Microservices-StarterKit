@@ -15,6 +15,10 @@
 	<dependencies>
 		<dependency>
 			<groupId>com.microservices</groupId>
+			<artifactId>service-config</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.microservices</groupId>
 			<artifactId>service-observability</artifactId>
 		</dependency>
 		<dependency>

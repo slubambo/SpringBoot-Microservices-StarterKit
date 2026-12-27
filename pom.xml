@@ -17,9 +17,11 @@
 
 	<modules>
 		<module>service-common</module>
+		<module>service-config</module>
 		<module>service-observability</module>
 		<module>service-test</module>
 		<module>naming-server</module>
+		<module>config-server</module>
 		<module>api-gateway</module>
 		<module>user-service</module>
 		<module>template-service</module>
@@ -56,6 +58,11 @@
 			<dependency>
 				<groupId>com.microservices</groupId>
 				<artifactId>service-common</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.microservices</groupId>
+				<artifactId>service-config</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>

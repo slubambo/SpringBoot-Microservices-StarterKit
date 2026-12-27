@@ -62,7 +62,9 @@ flowchart LR
 | `naming-server` | Eureka, where services register and find each other |
 | `user-service` | Accounts, sign-in and roles |
 | `template-service` | The example that new services are copied from |
+| `config-server` | Hands out settings from the `settings` folder, if you turn that on |
 | `service-common` | Security, auditing, error answers and API docs, shared by every service |
+| `service-config` | Reads settings from the config server when you turn that on |
 | `service-observability` | Sends traces, metrics and logs when you turn that on |
 | `service-test` | Test helpers: a throwaway database and a stand-in for the user service |
 
@@ -74,6 +76,7 @@ Turn these on with `COMPOSE_PROFILES` in `.env`, separated by commas, and start 
 | --- | --- |
 | `observability` | [Traces, metrics and logs](docs/observability.md) in Grafana, at <http://localhost:13000> |
 | `rate-limit` | [A limit on repeated sign-in attempts](docs/security.md#limiting-sign-in-attempts), counted in Valkey |
+| `config-server` | [Settings for all services in one place](docs/config-server.md), instead of in each service |
 
 ## Settings
 
@@ -133,6 +136,7 @@ DOCKERHUB_USERNAME=your-name IMAGE_TAG=latest ./scripts/build-and-push-images.sh
 
 - [Security](docs/security.md): how requests are checked, and how to protect an endpoint
 - [Traces, metrics and logs](docs/observability.md)
+- [Settings in one place](docs/config-server.md), with the config server
 - [Glossary](GLOSSARY.md): the words this project uses
 - [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, why each token works at one service, how sign-ins end, and why Valkey is optional
 - [Changelog](CHANGELOG.md)
