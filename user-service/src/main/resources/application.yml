@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: user-service
+  datasource:
+    # The default port is the one Docker Compose publishes, so running from an IDE just works
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:13306}/${USER_DB_NAME:users_db}?allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        globally_quoted_identifiers: true
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: ${SERVER_PORT:8000}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka}
+    registry-fetch-interval-seconds: 5
+  instance:
+    lease-renewal-interval-in-seconds: 5
+
+app:
+  cors:
+    allowedOrigins: ${CORS_ALLOWED_ORIGINS:*}
+  jwtSecret: ${JWT_SECRET:starter-kit-dev-secret-change-me-please-change-this-value-0123456789-abcdef0123456789}
+  jwtExpirationInMs: ${JWT_EXPIRATION_MS:10800000}

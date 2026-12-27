@@ -22,6 +22,7 @@ public class SecurityConfig {
 		return http.cors(AbstractHttpConfigurer::disable).csrf(AbstractHttpConfigurer::disable)
 				.authorizeHttpRequests(auth -> auth.requestMatchers(PathPatternRequestMatcher.pathPattern("/staff/auth/**"),
 						PathPatternRequestMatcher.pathPattern("/error"),
+						PathPatternRequestMatcher.pathPattern("/actuator/health/**"),
 						PathPatternRequestMatcher.pathPattern("/swagger-ui/**"),
 						PathPatternRequestMatcher.pathPattern("/swagger-resources/**"),
 						PathPatternRequestMatcher.pathPattern("/configuration/**"),
