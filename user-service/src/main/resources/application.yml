@@ -3,16 +3,15 @@ spring:
     name: user-service
   datasource:
     # The default port is the one Docker Compose publishes, so running from an IDE just works
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:13306}/${USER_DB_NAME:users_db}?allowPublicKeyRetrieval=true&useSSL=false
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:root}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:25432}/${DB_NAME:user_service}
+    username: ${DB_USERNAME:user_service}
+    password: ${DB_PASSWORD:local-dev-only}
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate # Flyway owns the schema, see db/migration
     properties:
       hibernate:
-        globally_quoted_identifiers: true
         jdbc:
           time_zone: UTC
 

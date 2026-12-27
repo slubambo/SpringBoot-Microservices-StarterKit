@@ -17,7 +17,7 @@ This project is designed for two outcomes:
 - Eureka (service discovery)
 - Spring Cloud Gateway (routing + auth filter)
 - OpenFeign (service-to-service calls)
-- MySQL
+- PostgreSQL 18 with Flyway migrations
 - Docker + Docker Compose
 
 ## Services in this repo
@@ -57,13 +57,13 @@ cp .env.example .env
 Edit `.env` if needed (ports, DB password, JWT secret, Docker Hub username).
 
 Default host ports use a predictable, lower-conflict scheme:
-- MySQL: `13306`
+- PostgreSQL: `25432`
 - Naming server: `18761`
 - API Gateway: `18765`
 - User service: `18000`
 - Template service: `18100`
 
-Internal container ports remain standard (`3306`, `8761`, `8765`, `8000`, `8100`) for service-to-service communication.
+Internal container ports remain standard (`5432`, `8761`, `8765`, `8000`, `8100`) for service-to-service communication.
 
 If any of these are still taken on your machine, override values in `.env` (or inline):
 
@@ -108,23 +108,22 @@ docker compose down -v
 This needs Java 25. The Maven wrapper downloads Maven for you.
 
 ```bash
-docker compose up -d --wait mysql
+docker compose up -d --wait postgres
 ./mvnw -pl naming-server spring-boot:run
 ./mvnw -pl user-service spring-boot:run
 ./mvnw -pl template-service spring-boot:run
 ./mvnw -pl api-gateway spring-boot:run
 ```
 
-Run each service in its own terminal. They connect to the MySQL container by default.
+Run each service in its own terminal. They connect to the PostgreSQL container by default.
 
 ## Default environment variables
 
 See `.env.example` for the full list.
 
 Key values:
-- `DB_PORT=13306`
-- `USER_DB_NAME=users_db`
-- `TEMPLATE_DB_NAME=canva`
+- `POSTGRES_PORT=25432`
+- `SERVICE_DB_PASSWORD=...`
 - `JWT_SECRET=...`
 - `DOCKERHUB_USERNAME=slubambo`
 
@@ -159,7 +158,7 @@ It pushes:
 
 ## Notes
 
-- `user-service` auto-creates `ROLE_USER` and `ROLE_ADMIN` at startup when missing.
+- Each service has its own database and login. Its schema lives in `src/main/resources/db/migration`, and Flyway applies new files at startup.
 - Use strong secrets in `.env` for real deployments.
 
 ## Contributing

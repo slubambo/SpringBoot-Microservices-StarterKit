@@ -7,6 +7,6 @@
 *.md
 docs
 scripts
-docker/mysql
+docker/postgres
 docker-compose.yml
 Dockerfile

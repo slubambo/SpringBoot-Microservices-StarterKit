@@ -1,7 +1,9 @@
 package com.microservices.userservice.payload.auth;
 
-import com.microservices.userservice.util.enums.RoleName;
-import com.microservices.userservice.util.enums.Status;
+import java.util.Set;
+
+import com.microservices.userservice.model.Role;
+import com.microservices.userservice.model.Status;
 
 public class UserDetailsResponse {
 
@@ -15,7 +17,7 @@ public class UserDetailsResponse {
 
 	private Status status;
 
-	private RoleName roleName;
+	private Set<Role> roles;
 
 	public UserDetailsResponse() {
 	}
@@ -60,12 +62,12 @@ public class UserDetailsResponse {
 		this.status = status;
 	}
 
-	public RoleName getRoleName() {
-		return roleName;
+	public Set<Role> getRoles() {
+		return roles;
 	}
 
-	public void setRoleName(RoleName roleName) {
-		this.roleName = roleName;
+	public void setRoles(Set<Role> roles) {
+		this.roles = roles;
 	}
 
 }
