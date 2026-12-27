@@ -33,5 +33,6 @@ jobs:
       - name: Build and push images
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          IMAGE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.image_tag || 'latest' }}
+          # Test versions, such as v2.1.0-rc1, do not become "latest"
+          IMAGE_TAG: ${{ github.ref_type != 'tag' && (inputs.image_tag || 'latest') || contains(github.ref_name, '-') && github.ref_name || format('{0} latest', github.ref_name) }}
         run: ./scripts/build-and-push-images.sh

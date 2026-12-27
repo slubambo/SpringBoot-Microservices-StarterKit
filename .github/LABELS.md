@@ -17,6 +17,7 @@ This guide defines how maintainers should label issues and PRs for consistent tr
 
 | Label | Purpose |
 |---|---|
+| `epic` | A larger goal, split into smaller issues |
 | `bug` | Defect or regression |
 | `enhancement` | New or improved capability |
 | `documentation` | README/docs/templates updates |

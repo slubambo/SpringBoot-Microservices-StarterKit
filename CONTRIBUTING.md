@@ -31,18 +31,21 @@ Useful contribution areas:
 cp .env.example .env
 ```
 
-4. Start the stack (optional for integration testing):
+4. Start the stack, if you want to try your change by hand:
 
 ```bash
-docker compose up -d
+docker compose up -d --build --wait
 ```
+
+The README explains how to run a single service from your IDE. The [glossary](GLOSSARY.md) lists the words we use, and [docs/adr](docs/adr) explains the larger decisions. Please read the matching one before proposing to change it.
 
 ## Development workflow
 
 1. Keep changes focused and scoped to one concern.
 2. Prefer environment-driven configuration over hardcoded values.
 3. Add/update tests when behavior changes.
-4. Update docs when user-facing behavior changes.
+4. Update docs when user-facing behavior changes, and add a line to `CHANGELOG.md`.
+5. When you change `template-service`, the gateway routes or `docker-compose.yml`, check that `scripts/new-service.sh` still works. CI does this too.
 
 ## Branch naming
 
@@ -64,7 +67,14 @@ For Compose-related changes, also run:
 ```bash
 docker compose up -d --build --wait
 ./scripts/smoke-test.sh
-docker compose down -v
+```
+
+To include the optional parts, as CI does:
+
+```bash
+export COMPOSE_PROFILES=observability,rate-limit
+docker compose up -d --build --wait
+./scripts/smoke-test.sh
 ```
 
 ## Pull request expectations

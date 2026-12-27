@@ -52,6 +52,12 @@ for path in ${SERVICE_PATHS:-template}; do
     -H "Authorization: Bearer $TOKEN" -d '{"title":"Smoke test","body":"It works"}'
   id="$(printf '%s' "$BODY" | sed -E 's/.*"id":([0-9]+).*/\1/')"
   check "$path: the user can read it" 200 "$GATEWAY/$path/notes/$id" -H "Authorization: Bearer $TOKEN"
+  # Services that have just started need a few seconds to find each other
+  for _ in $(seq 1 15); do
+    case "$BODY" in *'"authorName":"Smoke Test"'*) break ;; esac
+    sleep 1
+    BODY="$(curl -s -m 5 "$GATEWAY/$path/notes/$id" -H "Authorization: Bearer $TOKEN" || true)"
+  done
   case "$BODY" in
     *'"authorName":"Smoke Test"'*) echo "ok    $path: it asks the user service for the author's name" ;;
     *) echo "FAIL  $path: the author's name is missing: $BODY"; exit 1 ;;
