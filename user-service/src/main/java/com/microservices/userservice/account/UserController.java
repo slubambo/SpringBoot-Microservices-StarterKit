@@ -50,14 +50,14 @@ class UserController {
 		return new PagedModel<>(accounts.list(page));
 	}
 
-	/** Takes effect the next time the user signs in. A token they already have works until it expires. */
+	/** Any other status than ACTIVE also signs the user out everywhere, which takes effect within a minute. */
 	@PutMapping("/{id}/status")
 	@PreAuthorize("hasRole('ADMIN')")
 	AccountDetails changeStatus(@PathVariable Long id, @Valid @RequestBody StatusChange change) {
 		return accounts.changeStatus(id, change.status());
 	}
 
-	/** Takes effect the next time the user signs in. */
+	/** Takes effect within a minute, also where the user is already signed in. */
 	@PutMapping("/{id}/roles")
 	@PreAuthorize("hasRole('ADMIN')")
 	AccountDetails changeRoles(@PathVariable Long id, @Valid @RequestBody RolesChange change) {

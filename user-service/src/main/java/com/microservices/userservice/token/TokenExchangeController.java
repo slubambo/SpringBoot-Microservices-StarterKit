@@ -5,6 +5,9 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.Map;
 
+import com.microservices.userservice.account.AccountService;
+import com.microservices.userservice.account.User;
+
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.jwk.RSAKey;
 import io.swagger.v3.oas.annotations.Hidden;
@@ -27,6 +30,9 @@ import org.springframework.web.bind.annotation.RestController;
  * Swaps a caller's token for one that another service accepts. The gateway does this for each
  * service it sends a request to, and services do it when they call each other. It follows
  * OAuth 2.0 Token Exchange, RFC 8693. The gateway has no route to it, so clients cannot use it.
+ *
+ * <p>This is also where someone who signed out or was suspended is stopped, and where changed
+ * roles take effect. That works because the gateway asks again every minute.
  */
 @Hidden
 @RestController
@@ -36,6 +42,8 @@ class TokenExchangeController {
 
 	private static final String ACCESS_TOKEN = "urn:ietf:params:oauth:token-type:access_token";
 
+	private final AccountService accounts;
+
 	private final TokenService tokens;
 
 	private final TokenSettings settings;
@@ -43,7 +51,9 @@ class TokenExchangeController {
 	/** Unlike the decoder that protects this service, it accepts tokens for any service. */
 	private final JwtDecoder anyToken;
 
-	TokenExchangeController(TokenService tokens, TokenSettings settings, RSAKey signingKey) throws JOSEException {
+	TokenExchangeController(AccountService accounts, TokenService tokens, TokenSettings settings, RSAKey signingKey)
+			throws JOSEException {
+		this.accounts = accounts;
 		this.tokens = tokens;
 		this.settings = settings;
 		NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(signingKey.toRSAPublicKey()).build();
@@ -83,7 +93,11 @@ class TokenExchangeController {
 		if (callersToken.getAudience() == null || !callersToken.getAudience().contains(client)) {
 			return refuse(HttpStatus.BAD_REQUEST, "invalid_grant", "The caller's token is not meant for " + client + ".");
 		}
-		TokenService.Token token = tokens.issueForService(callersToken, audience);
+		User user = accounts.whoIsSignedIn(TokenService.signInOf(callersToken)).orElse(null);
+		if (user == null) {
+			return refuse(HttpStatus.BAD_REQUEST, "invalid_grant", "The caller is no longer signed in.");
+		}
+		TokenService.Token token = tokens.issueForService(user, callersToken, audience);
 		return ResponseEntity.ok(Map.of("access_token", token.value(), "issued_token_type", ACCESS_TOKEN,
 				"token_type", "Bearer", "expires_in", token.lifetime().toSeconds()));
 	}

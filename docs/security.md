@@ -32,9 +32,19 @@ app:
         may-call: user-service, template-service
 ```
 
-The gateway and the services keep a swapped token for up to 15 minutes, so most requests do not wait for the user service.
+The gateway keeps a swapped token for a minute, so most requests do not wait for the user service.
 
 Because the token from signing in only works at the gateway, send your requests to the gateway during development too, not to the port of a service. [Decision 4](adr/0004-each-token-works-at-one-service.md) explains why it works this way.
+
+## Ending a sign-in
+
+A user signs out with `POST /auth/sign-out`. That ends one sign-in, so they stay signed in on their other devices.
+
+An administrator can suspend a user with `PUT /user/{id}/status`, which ends all of their sign-ins, and change what someone may do with `PUT /user/{id}/roles`.
+
+The gateway checks every minute whether someone is still signed in, and with which roles. So these changes take effect within a minute. Signing out works at once at the copy of the gateway that handled it. To check more or less often, change `app.security.check-sign-in-every` in the gateway's `application.yml`.
+
+If the user service is away, people who used a service in the last 15 minutes can go on using it for about that long. [Decision 5](adr/0005-the-gateway-checks-sign-ins.md) explains why it works this way.
 
 ## Protecting an endpoint
 
@@ -96,4 +106,4 @@ openssl rand -hex 24
 
 **Put HTTPS in front of the gateway**, and do not publish the ports of the services behind it. This matters most for the naming server. A program that registers there as `user-service` would receive people's passwords.
 
-**Know the limits.** A token works until it expires, one hour by default, even if the user is suspended in the meantime. Lower `JWT_LIFETIME` if that is too long for you.
+**Decide how long people stay signed in** with `JWT_LIFETIME`, one hour by default. After that they have to sign in again.

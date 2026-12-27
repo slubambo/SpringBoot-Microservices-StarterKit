@@ -1,7 +1,10 @@
 package com.microservices.userservice.account;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import com.microservices.userservice.token.TokenService;
 
@@ -22,14 +25,17 @@ public class AccountService {
 
 	private final UserRepository users;
 
+	private final SignInRepository signIns;
+
 	private final PasswordEncoder passwordEncoder;
 
 	private final TokenService tokens;
 
 	private final String hashForUnknownUsers;
 
-	AccountService(UserRepository users, PasswordEncoder passwordEncoder, TokenService tokens) {
+	AccountService(UserRepository users, SignInRepository signIns, PasswordEncoder passwordEncoder, TokenService tokens) {
 		this.users = users;
+		this.signIns = signIns;
 		this.passwordEncoder = passwordEncoder;
 		this.tokens = tokens;
 		this.hashForUnknownUsers = passwordEncoder.encode("no user has this password");
@@ -61,7 +67,7 @@ public class AccountService {
 		return new ResponseStatusException(HttpStatus.CONFLICT, "That username or email is already taken.");
 	}
 
-	@Transactional(readOnly = true)
+	@Transactional
 	public SignInResponse signIn(SignInRequest request) {
 		String login = User.normalise(request.usernameOrEmail());
 		User user = users.findByUsernameOrEmail(login, login).orElse(null);
@@ -76,8 +82,22 @@ public class AccountService {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is not active.");
 		}
 
-		TokenService.Token token = tokens.issueFor(user);
+		Instant now = Instant.now();
+		signIns.forgetExpired(user.getId(), now);
+		SignIn signIn = signIns.save(new SignIn(user, now.plus(tokens.lifetime())));
+		TokenService.Token token = tokens.issueFor(user, signIn.getId());
 		return new SignInResponse(token.value(), "Bearer", token.lifetime().toSeconds(), AccountDetails.of(user));
+	}
+
+	@Transactional
+	public void signOut(UUID signInId) {
+		signIns.deleteById(signInId);
+	}
+
+	/** The user who signed in, unless they have signed out since or their account is no longer active. */
+	@Transactional(readOnly = true)
+	public Optional<User> whoIsSignedIn(UUID signInId) {
+		return signIns.findById(signInId).map(SignIn::getUser).filter(user -> user.getStatus() == Status.ACTIVE);
 	}
 
 	@Transactional(readOnly = true)
@@ -95,6 +115,10 @@ public class AccountService {
 	public AccountDetails changeStatus(Long id, Status status) {
 		User user = find(id);
 		user.setStatus(status);
+		if (status != Status.ACTIVE) {
+			// Otherwise a stolen token would work again when the account is made active again
+			signIns.endAll(id);
+		}
 		return AccountDetails.of(user);
 	}
 

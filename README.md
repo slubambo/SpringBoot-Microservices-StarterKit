@@ -134,7 +134,7 @@ DOCKERHUB_USERNAME=your-name IMAGE_TAG=latest ./scripts/build-and-push-images.sh
 - [Security](docs/security.md): how requests are checked, and how to protect an endpoint
 - [Traces, metrics and logs](docs/observability.md)
 - [Glossary](GLOSSARY.md): the words this project uses
-- [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, why each token works at one service, and why Valkey is optional
+- [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, why each token works at one service, how sign-ins end, and why Valkey is optional
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
 

@@ -181,6 +181,54 @@ class AccountApiTests {
 	}
 
 	@Test
+	void signingOutEndsThatSignInOnly() {
+		String user = newUser();
+		String phone = signedIn(user).accessToken();
+		String laptop = signedIn(user).accessToken();
+
+		signOut(exchanged(exchange(client, phone, "user-service"))).expectStatus().isNoContent();
+
+		refusal(exchange(client, phone, "user-service"), 400, "invalid_grant");
+		exchange(client, laptop, "user-service").expectStatus().isOk();
+	}
+
+	@Test
+	void signingOutNeedsAToken() {
+		signOut(null).expectStatus().isUnauthorized();
+	}
+
+	@Test
+	void aSuspendedUserLosesAccessAndHasToSignInAgainAfterwards() {
+		String user = newUser();
+		String token = signedIn(user).accessToken();
+		String forTemplate = exchanged(exchange(client, token, "template-service"));
+		String statusPath = "/user/" + idOf(user) + "/status";
+
+		send(client, HttpMethod.PUT, statusPath, tokenOf("boss"), Map.of("status", "SUSPENDED")).expectStatus().isOk();
+		refusal(exchange(client, token, "user-service"), 400, "invalid_grant");
+		refusal(exchange(client, "template-service", "template-service-dev-only", forTemplate, "user-service"), 400,
+				"invalid_grant");
+
+		send(client, HttpMethod.PUT, statusPath, tokenOf("boss"), Map.of("status", "ACTIVE")).expectStatus().isOk();
+		refusal(exchange(client, token, "user-service"), 400, "invalid_grant");
+		signIn(user, PASSWORD).expectStatus().isOk();
+	}
+
+	@Test
+	void newRolesApplyToSomeoneWhoIsAlreadySignedIn() {
+		String user = newUser();
+		String token = signedIn(user).accessToken();
+		String rolesPath = "/user/" + idOf(user) + "/roles";
+		get("/user", exchanged(exchange(client, token, "user-service"))).expectStatus().isForbidden();
+
+		send(client, HttpMethod.PUT, rolesPath, tokenOf("boss"), Map.of("roles", List.of("USER", "ADMIN"))).expectStatus().isOk();
+		get("/user", exchanged(exchange(client, token, "user-service"))).expectStatus().isOk();
+
+		send(client, HttpMethod.PUT, rolesPath, tokenOf("boss"), Map.of("roles", List.of("USER"))).expectStatus().isOk();
+		get("/user", exchanged(exchange(client, token, "user-service"))).expectStatus().isForbidden();
+	}
+
+	@Test
 	void onlyThePublicKeyIsPublished() {
 		client.get().uri("/.well-known/jwks.json").exchange().expectStatus().isOk().expectBody()
 				.jsonPath("$.keys[0].kty").isEqualTo("RSA")
@@ -196,6 +244,10 @@ class AccountApiTests {
 	private ResponseSpec signUp(String username, String email) {
 		return send(client, HttpMethod.POST, "/auth/sign-up", null,
 				Map.of("name", "Test User", "username", username, "email", email, "password", PASSWORD));
+	}
+
+	private ResponseSpec signOut(String token) {
+		return send(client, HttpMethod.POST, "/auth/sign-out", token, null);
 	}
 
 	private ResponseSpec signIn(String usernameOrEmail, String password) {

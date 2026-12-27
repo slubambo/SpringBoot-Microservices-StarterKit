@@ -10,5 +10,5 @@ In 1.x the gateway checked the token and passed the user on in a plain `session-
 
 ## Consequences
 
-- A token cannot be withdrawn before it expires, so tokens are short-lived.
+- A token cannot be withdrawn before it expires, so tokens are short-lived. [Decision 5](0005-the-gateway-checks-sign-ins.md) changed this.
 - Clients of 1.x must sign in again, and code that read the `session-user` header has to use the token.
