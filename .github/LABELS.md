@@ -24,6 +24,7 @@ This guide defines how maintainers should label issues and PRs for consistent tr
 | `ci` | CI/CD workflows or pipeline behavior |
 | `security` | Security-related changes |
 | `refactor` | Internal code restructuring without behavior change |
+| `dependencies` | Library, image or workflow updates. Dependabot adds this, together with the language |
 
 ## Priority labels
 

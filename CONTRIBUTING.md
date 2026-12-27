@@ -79,16 +79,7 @@ docker compose up -d --build --wait
 
 ## Pull request expectations
 
-Each PR should include:
-- clear summary of what changed and why
-- testing notes (commands run + outcomes)
-- any migration/config impact
-
-PR checklist:
-- [ ] changes are minimal and focused
-- [ ] tests pass locally
-- [ ] docs updated if needed
-- [ ] no secrets committed (`.env`, tokens, credentials)
+GitHub fills in a form when you open a PR. Please complete it, and also mention anything that people have to change in their settings or database.
 
 ## Commit style
 
