@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+spec:
+  selector:
+    app: user-service
+  ports:
+    - port: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+spec:
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false # Kubernetes would add variables such as VALKEY_PORT, which mean something else here
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: user-service
+          image: slubambo/springboot-ms-user-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: SERVER_PORT
+              value: "8000"
+            - name: SPRING_CONFIG_ADDITIONAL_LOCATION
+              value: file:/settings/
+            - name: DB_HOST
+              value: postgres
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: env, key: USER_SERVICE_DB_PASSWORD }
+            - name: JWT_PRIVATE_KEY_LOCATION
+              value: file:/keys/jwt.pem
+            - name: JWT_ISSUER
+              valueFrom:
+                secretKeyRef: { name: env, key: JWT_ISSUER }
+            - name: JWT_LIFETIME
+              valueFrom:
+                secretKeyRef: { name: env, key: JWT_LIFETIME }
+            - name: API_GATEWAY_SECRET
+              valueFrom:
+                secretKeyRef: { name: env, key: API_GATEWAY_SECRET }
+            - name: TEMPLATE_SERVICE_SECRET
+              valueFrom:
+                secretKeyRef: { name: env, key: TEMPLATE_SERVICE_SECRET }
+            - name: ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef: { name: env, key: ADMIN_USERNAME }
+            - name: ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef: { name: env, key: ADMIN_EMAIL }
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: env, key: ADMIN_PASSWORD }
+            - name: API_DOCS_ENABLED
+              valueFrom:
+                secretKeyRef: { name: env, key: API_DOCS_ENABLED }
+          # Up to two and a half minutes to start. After that, a service that hangs is restarted,
+          # and one that is not ready gets no requests.
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8000 }
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8000 }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8000 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { memory: 768Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - name: settings
+              mountPath: /settings
+            - name: tmp
+              mountPath: /tmp
+            - name: signing-key
+              mountPath: /keys
+      volumes:
+        - name: settings
+          configMap:
+            name: kubernetes-settings
+        - name: tmp
+          emptyDir: {}
+        - name: signing-key
+          secret:
+            secretName: signing-key

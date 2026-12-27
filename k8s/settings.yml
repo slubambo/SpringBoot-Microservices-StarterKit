@@ -1,0 +1,19 @@
+# Settings that are different in Kubernetes. Every service and the gateway read this file.
+
+# Kubernetes knows where each service is, so there is no naming server
+eureka:
+  client:
+    enabled: false
+
+spring:
+  cloud:
+    discovery:
+      client:
+        simple:
+          instances:
+            user-service:
+              - uri: http://user-service:8000
+            template-service:
+              - uri: http://template-service:8100
+  flyway:
+    connect-retries: 6 # Kubernetes starts everything at once, so wait up to a minute for the database

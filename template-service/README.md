@@ -6,7 +6,7 @@ A small notes API that shows how a service in this kit is built. Do not edit it 
 ./scripts/new-service.sh orders 8200
 ```
 
-That creates `orders-service` on port 8200 and connects it to the build, the gateway, the API docs, Docker Compose and the database.
+That creates `orders-service` on port 8200 and connects it to the build, the gateway, the API docs, Docker Compose, Kubernetes and the database.
 
 ## What to look at
 

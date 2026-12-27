@@ -1,0 +1,89 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: template-service
+spec:
+  selector:
+    app: template-service
+  ports:
+    - port: 8100
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: template-service
+spec:
+  selector:
+    matchLabels:
+      app: template-service
+  template:
+    metadata:
+      labels:
+        app: template-service
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false # Kubernetes would add variables such as VALKEY_PORT, which mean something else here
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: template-service
+          image: slubambo/springboot-ms-template-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8100
+          env:
+            - name: SERVER_PORT
+              value: "8100"
+            - name: SPRING_CONFIG_ADDITIONAL_LOCATION
+              value: file:/settings/
+            - name: DB_HOST
+              value: postgres
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: env, key: TEMPLATE_SERVICE_DB_PASSWORD }
+            - name: JWKS_URI
+              value: http://user-service:8000/.well-known/jwks.json
+            - name: TOKEN_URI
+              value: http://user-service:8000/token
+            - name: SERVICE_SECRET
+              valueFrom:
+                secretKeyRef: { name: env, key: TEMPLATE_SERVICE_SECRET }
+            - name: JWT_ISSUER
+              valueFrom:
+                secretKeyRef: { name: env, key: JWT_ISSUER }
+            - name: API_DOCS_ENABLED
+              valueFrom:
+                secretKeyRef: { name: env, key: API_DOCS_ENABLED }
+          # Up to two and a half minutes to start. After that, a service that hangs is restarted,
+          # and one that is not ready gets no requests.
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8100 }
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8100 }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8100 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { memory: 768Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - name: settings
+              mountPath: /settings
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: settings
+          configMap:
+            name: kubernetes-settings
+        - name: tmp
+          emptyDir: {}
