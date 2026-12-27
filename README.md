@@ -9,6 +9,48 @@ Built with Java 25, Spring Boot 4.2, Spring Cloud 2026.0 and PostgreSQL 18.
 
 Coming from an older version? Read [Upgrading from 2.x](docs/upgrading-from-2.x.md) or [from 1.x](docs/upgrading-from-1.x.md).
 
+## See it work
+
+In a fresh copy of the kit, add a service for orders and start everything:
+
+```console
+$ cp .env.example .env
+$ ./scripts/new-service.sh orders 8200
+Created orders-service. Its API is at /orders on the gateway.
+$ docker compose up -d --build --wait
+```
+
+The new service has its own database, and refuses people who are not signed in:
+
+```console
+$ curl localhost:18765/orders/notes
+{"detail":"Sign in and send a valid token.","status":401,"title":"Unauthorized"}
+```
+
+Sign up, sign in, and use it. The answers are shortened here:
+
+```console
+$ curl localhost:18765/auth/sign-up -H "Content-Type: application/json" \
+    -d '{"name":"Amina","username":"amina","email":"amina@example.com","password":"correct-horse"}'
+{"id":1,"name":"Amina","username":"amina","roles":["USER"]}
+
+$ curl localhost:18765/auth/sign-in -H "Content-Type: application/json" \
+    -d '{"usernameOrEmail":"amina","password":"correct-horse"}'
+{"accessToken":"eyJraWQ...","tokenType":"Bearer","expiresInSeconds":3600}
+
+$ TOKEN=eyJraWQ...
+$ curl localhost:18765/orders/notes -H "Authorization: Bearer $TOKEN" \
+    -H "Content-Type: application/json" -d '{"title":"First order","body":"Two coffees"}'
+{"id":1,"title":"First order","body":"Two coffees","createdBy":1}
+
+$ curl localhost:18765/orders/notes/1 -H "Authorization: Bearer $TOKEN"
+{"id":1,"title":"First order","body":"Two coffees","createdBy":1,"authorName":"Amina"}
+```
+
+The orders service got `authorName` from the user service. Its API is also on the docs page:
+
+![The API docs page with orders-service selected. It lists the requests to read, create, change and delete notes under /orders/notes.](docs/images/api-docs.png)
+
 ## Quick start
 
 You need Docker with Docker Compose. You do not need Java or Maven for this.
@@ -56,6 +98,22 @@ The script also removes what is only about the kit, such as its changelog. It wo
 ```
 
 This creates `orders-service` on port 8200, with its API at `/orders` on the gateway. It is connected to the build, the gateway, the API docs, Docker Compose, Kubernetes and its own database. It starts as a copy of `template-service`, a small notes API with tests, which you then turn into your own feature. The script prints the next steps, and [the template's README](template-service/README.md) shows where to look for what.
+
+## How it compares
+
+| You want | A good choice | What to know |
+| --- | --- | --- |
+| A working base to build your own services on | This kit | It has no web pages. You bring your own web or mobile app. |
+| To generate code from your own data model, with a web app | [JHipster](https://www.jhipster.tech/microservices-architecture/) | Its gateway comes with an Angular, React or Vue app. You need [Node.js](https://github.com/jhipster/generator-jhipster#supported-java-and-node-versions) to run the generator. |
+| An example to learn Spring Cloud from | [Spring Petclinic Microservices](https://github.com/spring-petclinic/spring-petclinic-microservices) | It has a web app and a chatbot, but no sign-in: version 4.2.0 does not include Spring Security. By default, its [data is kept in memory](https://github.com/spring-petclinic/spring-petclinic-microservices#database-configuration). |
+| One empty application | [Spring Initializr](https://start.spring.io) | You choose the libraries, and connect and set up everything yourself. |
+
+You can check what this kit does yourself:
+
+- **Every service checks who is calling.** Send a request [straight to a service](docs/security.md#each-token-works-in-one-place) with the token from signing in, and it is refused.
+- **A new service works at once.** For every change, [CI](.github/workflows/ci.yml) creates one, runs its tests and calls it through the gateway, with Docker Compose and in Kubernetes.
+- **You only keep what you need.** CI also [leaves out each optional part](#start-your-own-project) in turn, and builds what is left.
+- **The images are checked** for [known vulnerabilities](docs/security.md#checking-the-images), in every change and every week.
 
 ## How it fits together
 
