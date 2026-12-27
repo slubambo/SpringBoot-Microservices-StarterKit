@@ -13,7 +13,10 @@ resources:
 
 # Kubernetes restarts a service by itself when one of these files has changed
 secretGenerator:
+  - name: env # Used for what is missing in .env, as Docker Compose has these defaults too
+    envs: [.env.example]
   - name: env
+    behavior: merge
     envs: [.env]
   - name: signing-key
     files: [secrets/jwt.pem]

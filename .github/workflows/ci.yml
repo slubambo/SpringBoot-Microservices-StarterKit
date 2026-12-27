@@ -84,6 +84,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      - name: Copy the settings
+        run: |
+          sed -e 's/^ADMIN_USERNAME=.*/&admin/' -e 's/^ADMIN_EMAIL=.*/&admin@example.com/' \
+            -e 's/^ADMIN_PASSWORD=.*/&only-for-this-ci-run/' .env.example > .env
+      # After copying the settings, so this also tests a .env file that does not know the new service
       - name: Create a service, to test that it is connected here too
         run: ./scripts/new-service.sh order-items 8200
       - name: Build the images
@@ -94,8 +99,6 @@ jobs:
           kind load docker-image $(docker compose config --images | grep springboot-ms)
       - name: Start the kit, as described in docs/kubernetes.md
         run: |
-          sed -e 's/^ADMIN_USERNAME=.*/&admin/' -e 's/^ADMIN_EMAIL=.*/&admin@example.com/' \
-            -e 's/^ADMIN_PASSWORD=.*/&only-for-this-ci-run/' .env.example > .env
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out secrets/jwt.pem
           kubectl apply -k .
           kubectl -n starter-kit rollout status statefulset/postgres --timeout 120s

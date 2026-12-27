@@ -11,9 +11,12 @@ These steps run the kit in a cluster on your own machine. You need Docker, `kube
    openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out secrets/jwt.pem
    ```
 
-2. Create a cluster, build the images and load them into it:
+   Write each value in `.env` without quotes and without a comment behind it. Docker Compose removes those, but Kubernetes would make them part of the value.
+
+2. Create a cluster, build the images and load them into it. The first line gives the images the names that the files in `k8s` use, whatever your `.env` says:
 
    ```bash
+   export DOCKERHUB_USERNAME=slubambo IMAGE_TAG=latest
    kind create cluster
    docker compose build
    kind load docker-image $(docker compose config --images | grep springboot-ms)
@@ -52,7 +55,7 @@ NAMING_SERVER_PORT=none ./scripts/smoke-test.sh
 
 | What | Where it comes from |
 | --- | --- |
-| Settings and passwords | `.env`, stored in the cluster as a Secret. Each service only gets the ones it needs. |
+| Settings and passwords | `.env`, stored in the cluster as a Secret. Each service only gets the ones it needs. A setting that is missing there has its value from `.env.example`. |
 | The key that signs tokens | `secrets/jwt.pem`, also a Secret |
 | Settings that are different in Kubernetes | `k8s/settings.yml` |
 | The services | One file each in `k8s`. `new-service.sh` adds one for a new service. |
@@ -80,7 +83,16 @@ kubectl -n starter-kit exec postgres-0 -- /docker-entrypoint-initdb.d/create-dat
 Go through [the security checklist](security.md#before-you-go-to-production) first. Then, for Kubernetes:
 
 - **Use a managed database**, or an operator that takes care of backups. Set `DB_HOST` in each service, and take `k8s/postgres.yaml` out of `kustomization.yaml`.
-- **Use images with a fixed version** instead of `latest`, so that you know what runs and can go back. Set it with [`images` in `kustomization.yaml`](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/).
+- **Use your own images, with a fixed version** instead of `latest`, so that you know what runs and can go back. Add an entry for each service to `kustomization.yaml`:
+
+  ```yaml
+  images:
+    - name: slubambo/springboot-ms-api-gateway
+      newName: your-name/springboot-ms-api-gateway
+      newTag: v1.0.0
+  ```
+
+- **Set every password and secret yourself.** If you forget one, the cluster uses the value from `.env.example`, which everyone can read.
 - **Make the gateway reachable with HTTPS**, through the Ingress or Gateway of your cluster. Set `TRUSTED_PROXIES` as described in the security guide if you use the sign-in limit.
 - **Keep passwords out of files.** Tools such as External Secrets or Sealed Secrets can fill the Secret from a safe place.
 - **Run more than one copy** of each service, by setting `replicas`.
