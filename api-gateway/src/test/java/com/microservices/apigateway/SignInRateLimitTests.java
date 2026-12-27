@@ -6,6 +6,8 @@ import java.time.Duration;
 import com.microservices.test.FakeUserService;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -107,6 +109,18 @@ class SignInRateLimitTests {
 			signInThroughProxy("198.51.100." + attempt + ", 203.0.113.7").expectStatus().isOk();
 		}
 		signInThroughProxy("198.51.100.4, 203.0.113.7").expectStatus().isEqualTo(429);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "change-password", "forgot-password", "reset-password", "confirm-email", "resend-confirmation" })
+	void passwordsAndEmailLinksCountTowardsTheSameLimit(String action) {
+		userService.respond("/auth/sign-in", 200, "{}");
+		String address = "client-of-" + action;
+
+		for (int attempt = 1; attempt <= 3; attempt++) {
+			signInThroughProxy(address).expectStatus().isOk();
+		}
+		client.post().uri("/auth/" + action).header("X-Forwarded-For", address).exchange().expectStatus().isEqualTo(429);
 	}
 
 	@Test

@@ -44,7 +44,7 @@ class FirstAdmin implements ApplicationRunner {
 		try {
 			accounts.create(
 					new SignUpRequest("Administrator", settings.username(), settings.email(), settings.password()),
-					Set.of(Role.USER, Role.ADMIN));
+					Set.of(Role.USER, Role.ADMIN), true);
 			log.info("Created the first administrator, {}", settings.username());
 		}
 		catch (ResponseStatusException ex) {

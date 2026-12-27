@@ -5,6 +5,8 @@ import com.nimbusds.jwt.JWTClaimsSet;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -100,6 +102,22 @@ class GatewaySecurityTests {
 	@Test
 	void signingInNeedsNoToken() {
 		client.post().uri("/auth/sign-in").exchange().expectStatus().isOk();
+	}
+
+	/** Many clients also send a token after it has expired. */
+	@ParameterizedTest
+	@ValueSource(strings = { "sign-up", "sign-in", "forgot-password", "reset-password", "confirm-email", "resend-confirmation" })
+	void anOldTokenDoesNotKeepAnyoneFromGettingBackIn(String action) {
+		userService.respond("/auth/" + action, 200, "{}");
+
+		client.post().uri("/auth/" + action).headers(headers -> headers.setBearerAuth("expired")).exchange()
+				.expectStatus().isOk();
+	}
+
+	@Test
+	void changingThePasswordNeedsAToken() {
+		client.post().uri("/auth/change-password").headers(headers -> headers.setBearerAuth("expired")).exchange()
+				.expectStatus().isUnauthorized();
 	}
 
 	@Test

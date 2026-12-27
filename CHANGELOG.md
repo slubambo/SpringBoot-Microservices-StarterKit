@@ -5,6 +5,9 @@
 ### New
 
 - `scripts/setup.sh` turns the kit into your own project: it changes the Java package, the project name and the image names in one go, and leaves out the optional parts that you do not want.
+- Users can change their password, and get a link by email when they have forgotten it. A new password ends their other sign-ins. See [Passwords and email addresses](docs/security.md#passwords-and-email-addresses).
+- New users get a link to confirm their email address. Set `EMAIL_CONFIRMATION_REQUIRED=true` to let them sign in only after that.
+- A test mailbox catches all emails during development, at <http://localhost:18025>. In production, set your own mail server in `.env`. Without that, no email reaches anyone.
 
 ## 3.0.0
 

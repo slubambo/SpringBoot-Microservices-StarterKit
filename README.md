@@ -3,7 +3,7 @@
 [![CI](https://github.com/slubambo/SpringBoot-Microservices-StarterKit/actions/workflows/ci.yml/badge.svg)](https://github.com/slubambo/SpringBoot-Microservices-StarterKit/actions/workflows/ci.yml)
 [![Docker Publish](https://github.com/slubambo/SpringBoot-Microservices-StarterKit/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/slubambo/SpringBoot-Microservices-StarterKit/actions/workflows/docker-publish.yml)
 
-A working set of Spring Boot microservices to start your own project from. Sign-in, a gateway, service discovery, databases, tests and CI are in place, and one command adds a new service.
+A working set of Spring Boot microservices to start your own project from. Sign-in, forgotten passwords, a gateway, service discovery, databases, tests and CI are in place, and one command adds a new service.
 
 Built with Java 25, Spring Boot 4.2, Spring Cloud 2026.0 and PostgreSQL 18.
 
@@ -108,6 +108,8 @@ All settings are in `.env`, and [.env.example](.env.example) explains each one. 
 | 18000 | User service |
 | 18100 | Template service |
 | 25432 | PostgreSQL |
+| 18025 | Test mailbox, where you can read the emails that the kit sends |
+| 11025 | The same mailbox, for a user service that runs outside Docker |
 
 If a port is taken, change it in `.env`.
 
@@ -121,10 +123,10 @@ You need Java 25 and Docker. The Maven wrapper downloads Maven for you.
 
 This builds everything and runs the tests, which start their own databases in Docker.
 
-To run the services outside Docker, start the database and then each service in its own terminal:
+To run the services outside Docker, start the database and the test mailbox, and then each service in its own terminal:
 
 ```bash
-docker compose up -d --wait postgres
+docker compose up -d --wait postgres mail
 ./mvnw -DskipTests install   # once, and after changing a shared module
 ./mvnw -pl naming-server spring-boot:run
 ./mvnw -pl user-service spring-boot:run
@@ -164,7 +166,7 @@ Every [released version](https://github.com/slubambo/SpringBoot-Microservices-St
 
 ## More
 
-- [Security](docs/security.md): how requests are checked, and how to protect an endpoint
+- [Security](docs/security.md): how requests are checked, how passwords and emails work, and how to protect an endpoint
 - [Traces, metrics and logs](docs/observability.md)
 - [Kubernetes](docs/kubernetes.md)
 - [Events between services](docs/events.md), with Kafka

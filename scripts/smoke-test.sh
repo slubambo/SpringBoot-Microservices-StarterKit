@@ -18,6 +18,9 @@ GATEWAY="${GATEWAY_URL:-http://localhost:${API_GATEWAY_PORT:-18765}}"
 JSON="Content-Type: application/json"
 NAME="smoke$(date +%s | tail -c 8)"
 BODY=""
+# Emails can only be read here when they go to the test mailbox
+MAILBOX=""
+[ "${MAIL_HOST:-mail}" != mail ] || MAILBOX="http://localhost:${MAILBOX_PORT:-18025}"
 
 # check <what> <expected status> <curl arguments...>, leaves the response in BODY
 check() {
@@ -36,6 +39,19 @@ check() {
 # Reads the access token out of BODY
 token() { printf '%s' "$BODY" | sed -E 's/.*"accessToken":"([^"]+)".*/\1/'; }
 
+# read_link <page>: finds the newest email with a link to that page, and leaves its token in LINK_TOKEN
+read_link() {
+  local text
+  for _ in $(seq 1 15); do
+    text="$(curl -s -m 5 -G "$MAILBOX/view/latest.txt" --data-urlencode "query=to:$NAME@example.com \"/$1#token\"" || true)"
+    LINK_TOKEN="$(printf '%s' "$text" | sed -nE "s|.*/$1#token=([A-Za-z0-9_-]+).*|\1|p")"
+    [ -z "$LINK_TOKEN" ] || return 0
+    sleep 1
+  done
+  echo "FAIL  there is no email with a link to /$1"
+  exit 1
+}
+
 # The gateway needs a few seconds to learn about services that have just started
 for _ in $(seq 1 30); do
   status="$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$GATEWAY/.well-known/jwks.json" || true)"
@@ -50,6 +66,11 @@ fi
 check "sign-up rejects invalid input" 400 -X POST "$GATEWAY/auth/sign-up" -H "$JSON" -d '{"username":"x"}'
 check "sign-up creates an account" 201 -X POST "$GATEWAY/auth/sign-up" -H "$JSON" \
   -d "{\"name\":\"Smoke Test\",\"username\":\"$NAME\",\"email\":\"$NAME@example.com\",\"password\":\"smoke-test-1\"}"
+if [ -n "$MAILBOX" ]; then
+  read_link confirm-email
+  check "the link in the email confirms the address" 204 -X POST "$GATEWAY/auth/confirm-email" -H "$JSON" \
+    -d "{\"token\":\"$LINK_TOKEN\"}"
+fi
 check "a wrong password is refused" 401 -X POST "$GATEWAY/auth/sign-in" -H "$JSON" \
   -d "{\"usernameOrEmail\":\"$NAME\",\"password\":\"not-the-password\"}"
 check "the new user can sign in" 200 -X POST "$GATEWAY/auth/sign-in" -H "$JSON" \
@@ -112,6 +133,16 @@ esac
 
 check "the user can sign out" 204 -X POST "$GATEWAY/auth/sign-out" -H "Authorization: Bearer $TOKEN"
 check "their token no longer works" 401 "$GATEWAY/user/me" -H "Authorization: Bearer $TOKEN"
+
+if [ -n "$MAILBOX" ]; then
+  check "a user can ask for a new password" 202 -X POST "$GATEWAY/auth/forgot-password" -H "$JSON" \
+    -d "{\"email\":\"$NAME@example.com\"}"
+  read_link reset-password
+  check "the link in the email sets it" 204 -X POST "$GATEWAY/auth/reset-password" -H "$JSON" \
+    -d "{\"token\":\"$LINK_TOKEN\",\"newPassword\":\"smoke-test-2\"}"
+  check "the user can sign in with it" 200 -X POST "$GATEWAY/auth/sign-in" -H "$JSON" \
+    -d "{\"usernameOrEmail\":\"$NAME\",\"password\":\"smoke-test-2\"}"
+fi
 
 if [ -n "${ADMIN_USERNAME:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
   check "the first admin can sign in" 200 -X POST "$GATEWAY/auth/sign-in" -H "$JSON" \

@@ -36,6 +36,10 @@ public class User extends DateAudit {
 	@Column(nullable = false, unique = true)
 	private String email;
 
+	/** Whether the user has shown that they can read the emails sent to their address. */
+	@Column(nullable = false)
+	private boolean emailConfirmed;
+
 	/** The encoded password, never the one the user typed. */
 	@Column(nullable = false)
 	private String password;
@@ -82,8 +86,20 @@ public class User extends DateAudit {
 		return email;
 	}
 
+	public boolean isEmailConfirmed() {
+		return emailConfirmed;
+	}
+
+	public void confirmEmail() {
+		this.emailConfirmed = true;
+	}
+
 	public String getPassword() {
 		return password;
+	}
+
+	public void setPassword(String encodedPassword) {
+		this.password = encodedPassword;
 	}
 
 	public Status getStatus() {

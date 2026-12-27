@@ -25,8 +25,8 @@ import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
 
 /**
- * Slows down password guessing. Each client address gets a number of sign-in and sign-up
- * attempts per minute. The count is kept in Valkey, so all copies of the gateway share it.
+ * Slows down password guessing. Each client address gets a number of attempts per minute to sign
+ * in, sign up, or do anything else with passwords and emails under /auth. The count is kept in Valkey, so all copies of the gateway share it.
  * If Valkey is down, requests are let through rather than locking everyone out.
  */
 @Component

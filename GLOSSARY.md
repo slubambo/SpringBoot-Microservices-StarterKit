@@ -41,7 +41,7 @@ A person who has signed up, and so has an **Account**.
 _Avoid_: Member, customer
 
 **Account**:
-What the user service keeps about one **User**: name, username, email, password, **Status** and **Roles**.
+What the user service keeps about one **User**: name, username, email and whether it is confirmed, password, **Status** and **Roles**.
 _Avoid_: Profile
 
 **Status**:
@@ -55,6 +55,10 @@ _Avoid_: User type, permission, authority
 **Sign-in**:
 One time that a **User** signed in on one device. It lasts until they sign out, their **Account** is no longer active, or it expires. Every **Access token** belongs to one.
 _Avoid_: Session, login
+
+**Email link**:
+A link sent to a **User** to choose a new password or to confirm their email address. It works once and expires.
+_Avoid_: Magic link, verification code
 
 **Access token**:
 Signed proof of who the **Caller** is and which **Roles** they have, valid for a limited time and in one place: at the **Gateway**, or at one **Service**.

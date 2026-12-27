@@ -173,8 +173,8 @@ if without observability; then
   drop_files service-observability docs/observability.md
   drop_lines pom.xml "<module>service-observability<|opentelemetry-logback-appender\.version"
   for file in pom.xml service-common/pom.xml api-gateway/pom.xml; do drop_dependency $file service-observability; done
-  for service in user-service template-service; do drop_block $service/$RESOURCES/application.yml "^management:"; done
-  drop_block api-gateway/$RESOURCES/application.yml "^  otlp:"
+  drop_block template-service/$RESOURCES/application.yml "^management:"
+  for service in user-service api-gateway; do drop_block $service/$RESOURCES/application.yml "^  otlp:"; done
   drop_lines api-gateway/$RESOURCES/application.yml "^# Traces, metrics"
   drop_block $COMPOSE "^  observability:$"
   drop_lines $COMPOSE "OTLP_ENDPOINT|TRACE_SAMPLING"

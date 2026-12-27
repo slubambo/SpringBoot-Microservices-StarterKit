@@ -2,6 +2,7 @@ package com.microservices.apigateway;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 
 import reactor.core.publisher.Mono;
 
@@ -23,6 +24,10 @@ import org.springframework.web.server.ServerWebExchange;
 @Configuration(proxyBeanMethods = false)
 class GatewaySecurityConfiguration {
 
+	/** What people do who are not signed in. */
+	private static final Set<String> WITHOUT_TOKEN = Set.of("/auth/sign-up", "/auth/sign-in", "/auth/forgot-password",
+			"/auth/reset-password", "/auth/confirm-email", "/auth/resend-confirmation");
+
 	private static final ServerBearerTokenAuthenticationConverter HEADER = new ServerBearerTokenAuthenticationConverter();
 
 	@Bean
@@ -43,11 +48,11 @@ class GatewaySecurityConfiguration {
 
 	/**
 	 * Many clients send the token they have with every request, also after it has stopped working.
-	 * That must not keep anyone from signing in again, so it is ignored there.
+	 * That must not keep anyone from signing in or choosing a new password, so it is ignored there.
 	 */
 	private static Mono<Authentication> tokenOf(ServerWebExchange exchange) {
 		String path = exchange.getRequest().getPath().value();
-		return path.equals("/auth/sign-in") || path.equals("/auth/sign-up") ? Mono.empty() : HEADER.convert(exchange);
+		return WITHOUT_TOKEN.contains(path) ? Mono.empty() : HEADER.convert(exchange);
 	}
 
 	/** Decides which web apps may call the kit from a browser. Services need no CORS settings of their own. */

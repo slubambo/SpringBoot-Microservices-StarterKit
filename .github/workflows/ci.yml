@@ -107,13 +107,14 @@ jobs:
         run: |
           kubectl -n starter-kit port-forward service/api-gateway 18765:8765 > /dev/null &
           kubectl -n starter-kit port-forward service/user-service 18000:8000 > /dev/null &
+          kubectl -n starter-kit port-forward service/mail 18025:8025 > /dev/null &
           NAMING_SERVER_PORT=none SERVICE_PATHS="template order-items" ./scripts/smoke-test.sh
       - name: Show what happened
         if: failure()
         run: |
           kubectl -n starter-kit get pods -o wide
           kubectl -n starter-kit get events --sort-by .lastTimestamp | tail -40
-          kubectl -n starter-kit logs --tail 100 --prefix --all-containers -l 'app in (postgres, user-service, template-service, order-items-service, api-gateway)'
+          kubectl -n starter-kit logs --tail 100 --prefix --all-containers -l 'app in (postgres, mail, user-service, template-service, order-items-service, api-gateway)'
 
   setup:
     name: Own names (${{ matrix.project }})
