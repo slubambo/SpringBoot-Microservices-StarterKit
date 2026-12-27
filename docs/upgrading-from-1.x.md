@@ -2,7 +2,7 @@
 
 Version 2 changes the database, the way users are recognised, and the example API. Data is not moved automatically.
 
-If you built your project on 1.x, the easiest way is to start from 2.0 and bring your own services over one at a time: create each with `./scripts/new-service.sh`, then move your code into it.
+If you built your project on 1.x, the easiest way is to start from the newest version and bring your own services over one at a time: create each with `./scripts/new-service.sh`, then move your code into it.
 
 ## If you only run the kit
 
