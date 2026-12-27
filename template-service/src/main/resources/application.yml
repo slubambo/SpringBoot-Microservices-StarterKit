@@ -1,9 +1,6 @@
 spring:
   application:
     name: template-service
-  mvc:
-    problemdetails:
-      enabled: true
   datasource:
     # The default port is the one Docker Compose publishes, so running from an IDE just works
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:25432}/${DB_NAME:template_service}
@@ -14,6 +11,20 @@ spring:
     hibernate:
       ddl-auto: validate # Flyway owns the schema, see db/migration
   cloud:
+    openfeign:
+      # Lets a @FeignClient have a fallback for when the other service fails
+      circuitbreaker:
+        enabled: true
+      client:
+        config:
+          default:
+            connect-timeout: 1000
+            read-timeout: 3000
+    circuitbreaker:
+      resilience4j:
+        # Stay on the request thread, which knows who the caller is. The timeouts above limit the wait.
+        disable-thread-pool: true
+        disable-time-limiter: true
     loadbalancer:
       cache:
         ttl: 5s
@@ -36,3 +47,7 @@ eureka:
     registry-fetch-interval-seconds: 5
   instance:
     lease-renewal-interval-in-seconds: 5
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}

@@ -10,7 +10,9 @@ BUILDER_NAME="${BUILDER_NAME:-multiarch}"
 
 docker buildx inspect "$BUILDER_NAME" >/dev/null 2>&1 || docker buildx create --name "$BUILDER_NAME" >/dev/null
 
-for service in naming-server user-service template-service api-gateway; do
+# Every folder with an application is a service
+for config in */src/main/resources/application.yml; do
+  service="${config%%/*}"
   docker buildx build --builder "$BUILDER_NAME" --platform "$PLATFORMS" \
     --build-arg "SERVICE=$service" \
     -t "$DOCKERHUB_USERNAME/springboot-ms-$service:$IMAGE_TAG" --push .

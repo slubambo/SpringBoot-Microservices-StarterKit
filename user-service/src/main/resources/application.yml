@@ -1,9 +1,6 @@
 spring:
   application:
     name: user-service
-  mvc:
-    problemdetails:
-      enabled: true
   datasource:
     # The default port is the one Docker Compose publishes, so running from an IDE just works
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:25432}/${DB_NAME:user_service}
@@ -48,3 +45,7 @@ app:
     username: ${ADMIN_USERNAME:}
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}

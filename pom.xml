@@ -29,6 +29,7 @@
 		<!-- Each Spring Cloud release train supports specific Spring Boot versions.
 		     Check https://spring.io/projects/spring-cloud before changing either one. -->
 		<spring-cloud.version>2026.0.1</spring-cloud.version>
+		<springdoc.version>3.3.1</springdoc.version>
 	</properties>
 
 	<dependencyManagement>
@@ -39,6 +40,16 @@
 				<version>${spring-cloud.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.springdoc</groupId>
+				<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+				<version>${springdoc.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.springdoc</groupId>
+				<artifactId>springdoc-openapi-starter-webflux-ui</artifactId>
+				<version>${springdoc.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>com.microservices</groupId>

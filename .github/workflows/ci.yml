@@ -45,3 +45,26 @@ jobs:
       - name: Show logs
         if: failure()
         run: docker compose ps -a && docker compose logs --tail=200
+
+  new-service:
+    name: Generated service
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Create a service
+        run: ./scripts/new-service.sh order-items 8200
+      - name: Run its tests
+        run: ./mvnw -B -ntp -pl order-items-service -am verify
+      - name: Start the stack with the new service
+        run: docker compose up -d --build --wait --wait-timeout 240
+      - name: Use the new service
+        run: SERVICE_PATHS="template order-items" ./scripts/smoke-test.sh
+      - name: Show logs
+        if: failure()
+        run: docker compose ps -a && docker compose logs --tail=200

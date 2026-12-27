@@ -39,6 +39,18 @@ This project is designed for two outcomes:
 
 See `docs/security.md` for the details and for what to change before production.
 
+## Create your own service
+
+```bash
+./scripts/new-service.sh orders 8200
+```
+
+This copies `template-service` to `orders-service` and connects it to the build, the gateway, the API docs, Docker Compose and the database. It has a working example API with sign-in, roles, auditing, paging and tests, ready for you to change.
+
+## API docs
+
+Open `http://localhost:18765/swagger-ui.html` and pick a service at the top right. To call secured endpoints, sign in with `POST /auth/sign-in`, copy the `accessToken`, and paste it under **Authorize**. Set `API_DOCS_ENABLED=false` in production.
+
 ## CI and Automation
 
 - `CI` workflow runs on every pull request, on pushes to `main`, and manual dispatch.
