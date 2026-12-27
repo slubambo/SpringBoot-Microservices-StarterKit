@@ -15,6 +15,13 @@ spring:
     clients: # How long to wait for other services
       connect-timeout: 1s
       read-timeout: 3s
+  kafka: # Only used by the "events" profile
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:29092}
+    consumer:
+      group-id: ${spring.application.name} # Copies of this service share the events between them
+      auto-offset-reset: earliest # The first time, start with the oldest event
+    listener:
+      observation-enabled: true # Shows events in traces
   cloud:
     circuitbreaker:
       resilience4j:

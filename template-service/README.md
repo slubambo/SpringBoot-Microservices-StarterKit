@@ -17,7 +17,8 @@ That creates `orders-service` on port 8200 and connects it to the build, the gat
 | Limit access to the owner or to admins | `NoteService` |
 | Return a list in pages | `NoteController.list` |
 | Call another service, and cope when it fails | `UserServiceClient` |
+| React to something that happened in another service | `WelcomeNotes` |
 | Change the database | `src/main/resources/db/migration` |
-| Test all of this over HTTP | `NoteApiTests` |
+| Test all of this over HTTP | `NoteApiTests` and `WelcomeNoteTests` |
 
 Security, auditing, error answers and API docs come from the `service-common` module.

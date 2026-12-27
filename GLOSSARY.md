@@ -22,6 +22,14 @@ _Avoid_: Sample, demo, boilerplate
 Code that every **Service** includes in its build. It does not run by itself.
 _Avoid_: Library, common service
 
+**Event**:
+Something that has happened in one **Service**, announced so that others can react to it. Its name says what happened, such as `user-signed-up`.
+_Avoid_: Message, command, notification
+
+**Outbox**:
+Where a **Service** keeps its **Events** until they have been sent.
+_Avoid_: Queue, buffer
+
 **Optional part**:
 A piece of the stack that is off until its name is listed in `COMPOSE_PROFILES`.
 _Avoid_: Add-on, plugin, extra

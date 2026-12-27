@@ -86,6 +86,20 @@ check "the API docs page opens" 200 -L "$GATEWAY/swagger-ui.html"
 check "a normal user cannot list users" 403 "$GATEWAY/user" -H "Authorization: Bearer $TOKEN"
 
 # The optional parts are checked when COMPOSE_PROFILES lists them, as it does for Docker Compose
+case ",${COMPOSE_PROFILES:-}," in *,events,*)
+  for path in ${SERVICE_PATHS:-template}; do
+    for _ in $(seq 1 20); do
+      BODY="$(curl -s -m 5 "$GATEWAY/$path/notes" -H "Authorization: Bearer $TOKEN" || true)"
+      case "$BODY" in *'"title":"Welcome"'*) break ;; esac
+      sleep 1
+    done
+    case "$BODY" in
+      *'"title":"Welcome"'*) echo "ok    $path: it heard about the new user, and wrote a welcome note" ;;
+      *) echo "FAIL  $path: there is no welcome note: $BODY"; exit 1 ;;
+    esac
+  done
+esac
+
 case ",${COMPOSE_PROFILES:-}," in *,config-server,*)
   check "the config server needs a password" 401 "http://localhost:${CONFIG_SERVER_PORT:-18888}/template-service/default"
   # settings/application.yml limits the size of a page to 100

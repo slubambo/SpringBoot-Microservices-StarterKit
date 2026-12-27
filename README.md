@@ -76,6 +76,7 @@ Turn these on with `COMPOSE_PROFILES` in `.env`, separated by commas, and start 
 | --- | --- |
 | `observability` | [Traces, metrics and logs](docs/observability.md) in Grafana, at <http://localhost:13000> |
 | `rate-limit` | [A limit on repeated sign-in attempts](docs/security.md#limiting-sign-in-attempts), counted in Valkey |
+| `events` | [Events between services](docs/events.md) through Kafka, with an example that welcomes new users |
 | `config-server` | [Settings for all services in one place](docs/config-server.md), instead of in each service |
 
 ## Settings
@@ -136,9 +137,10 @@ DOCKERHUB_USERNAME=your-name IMAGE_TAG=latest ./scripts/build-and-push-images.sh
 
 - [Security](docs/security.md): how requests are checked, and how to protect an endpoint
 - [Traces, metrics and logs](docs/observability.md)
+- [Events between services](docs/events.md), with Kafka
 - [Settings in one place](docs/config-server.md), with the config server
 - [Glossary](GLOSSARY.md): the words this project uses
-- [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, why each token works at one service, how sign-ins end, and why Valkey is optional
+- [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, why each token works at one service, how sign-ins end, how events are sent, and why Valkey is optional
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
 

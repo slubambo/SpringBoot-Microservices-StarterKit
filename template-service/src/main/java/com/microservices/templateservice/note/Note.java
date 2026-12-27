@@ -30,6 +30,12 @@ public class Note extends UserDateAudit {
 		change(title, body);
 	}
 
+	/** For a note that is not made in a request, so that nobody is signed in. */
+	Note(String title, String body, Long authorId) {
+		this(title, body);
+		changedBy(authorId);
+	}
+
 	public void change(String title, String body) {
 		this.title = title;
 		this.body = body;

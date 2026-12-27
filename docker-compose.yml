@@ -53,11 +53,15 @@ services:
       config-server:
         condition: service_healthy
         required: false # Only there when it is listed in COMPOSE_PROFILES
+      kafka:
+        condition: service_healthy
+        required: false
     environment:
       SERVER_PORT: 8000
       DB_HOST: postgres
       DB_PORT: 5432
       DB_PASSWORD: ${USER_SERVICE_DB_PASSWORD:-user-service-dev-only}
+      KAFKA_SERVERS: kafka:9092
       # Turns on the Spring profiles that match the optional parts of this file
       SPRING_PROFILES_ACTIVE: ${COMPOSE_PROFILES:-}
       OTLP_ENDPOINT: http://observability:4318
@@ -94,11 +98,15 @@ services:
       config-server:
         condition: service_healthy
         required: false # Only there when it is listed in COMPOSE_PROFILES
+      kafka:
+        condition: service_healthy
+        required: false
     environment:
       SERVER_PORT: 8100
       DB_HOST: postgres
       DB_PORT: 5432
       DB_PASSWORD: ${TEMPLATE_SERVICE_DB_PASSWORD:-template-service-dev-only}
+      KAFKA_SERVERS: kafka:9092
       SPRING_PROFILES_ACTIVE: ${COMPOSE_PROFILES:-}
       OTLP_ENDPOINT: http://observability:4318
       TRACE_SAMPLING: ${TRACE_SAMPLING:-1.0}
@@ -180,6 +188,41 @@ services:
     ports:
       - "127.0.0.1:${CONFIG_SERVER_PORT:-18888}:8888"
 
+  # Carries events from one service to others
+  kafka:
+    image: apache/kafka:4.4.0
+    profiles: [events]
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Containers use kafka:9092, and services started outside Docker use the published port
+      KAFKA_LISTENERS: CONTAINERS://:9092,CONTROLLER://:9093,OUTSIDE://:9094
+      KAFKA_ADVERTISED_LISTENERS: CONTAINERS://kafka:9092,OUTSIDE://localhost:${KAFKA_PORT:-29092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTAINERS:PLAINTEXT,CONTROLLER:PLAINTEXT,OUTSIDE:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: CONTAINERS
+      # There is only one Kafka server here, so it cannot keep more than one copy
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xmx512m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    ports:
+      - "127.0.0.1:${KAFKA_PORT:-29092}:9094"
+    healthcheck:
+      # The port only opens once Kafka is ready
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9092"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
   # Counts sign-in attempts. Valkey is the open-source continuation of Redis.
   valkey:
     image: valkey/valkey:9-alpine
@@ -195,3 +238,4 @@ services:
 
 volumes:
   postgres-data:
+  kafka-data:
