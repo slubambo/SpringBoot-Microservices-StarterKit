@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: template-service
+  datasource:
+    # The default port is the one Docker Compose publishes, so running from an IDE just works
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:13306}/${TEMPLATE_DB_NAME:canva}?allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+
+server:
+  port: ${SERVER_PORT:8100}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka}
+    registry-fetch-interval-seconds: 5
+  instance:
+    lease-renewal-interval-in-seconds: 5

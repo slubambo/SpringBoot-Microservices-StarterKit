@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+
+server:
+  port: ${SERVER_PORT:8765}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka}
+    # Short intervals so a new service is reachable within seconds of starting
+    registry-fetch-interval-seconds: 5
+  instance:
+    lease-renewal-interval-in-seconds: 5
+
+app:
+  jwtSecret: ${JWT_SECRET:starter-kit-dev-secret-change-me-please-change-this-value-0123456789-abcdef0123456789}

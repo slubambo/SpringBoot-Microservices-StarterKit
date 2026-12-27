@@ -54,7 +54,8 @@ public class SecurityConfig {
 		return http.csrf(csrf -> csrf.disable())
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(PathPatternRequestMatcher.pathPattern("/auth/**"),
-								PathPatternRequestMatcher.pathPattern("/error"))
+								PathPatternRequestMatcher.pathPattern("/error"),
+								PathPatternRequestMatcher.pathPattern("/actuator/health/**"))
 						.permitAll().anyRequest().authenticated())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.addFilterBefore(jwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class)

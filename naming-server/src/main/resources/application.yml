@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: naming-server
+
+server:
+  port: ${SERVER_PORT:8761}
+
+eureka:
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # Drop stopped services quickly. Turn self-preservation back on in production.
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 5000
+    response-cache-update-interval-ms: 3000
