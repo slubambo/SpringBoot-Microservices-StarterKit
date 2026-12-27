@@ -1,0 +1,23 @@
+# New vulnerabilities are found all the time, also in images that were fine when they were published
+name: Scan the published images
+
+on:
+  schedule:
+    - cron: '23 5 * * 1' # Every Monday
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Look for known vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scan the images on Docker Hub
+        if: env.DOCKERHUB_USERNAME != '' # Without it, this repository does not publish images
+        run: ./scripts/scan-images.sh --published

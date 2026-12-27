@@ -8,6 +8,12 @@
 - Users can change their password, and get a link by email when they have forgotten it. A new password ends their other sign-ins. See [Passwords and email addresses](docs/security.md#passwords-and-email-addresses).
 - New users get a link to confirm their email address. Set `EMAIL_CONFIRMATION_REQUIRED=true` to let them sign in only after that.
 - A test mailbox catches all emails during development, at <http://localhost:18025>. In production, set your own mail server in `.env`. Without that, no email reaches anyone.
+- CI fails when an image has a serious known vulnerability that an update would fix, and the published images are checked every week. See [Checking the images](docs/security.md#checking-the-images).
+- Each published image comes with a list of its contents and signed proof of where it was built.
+
+### Changed
+
+- The images are now based on Ubuntu 24.04 instead of 26.04, because it has fewer known vulnerabilities, and get the latest security updates when they are built.
 
 ## 3.0.0
 

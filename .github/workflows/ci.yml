@@ -55,6 +55,17 @@ jobs:
         if: failure()
         run: docker compose ps -a && docker compose logs --tail=200
 
+  scan-images:
+    name: Known vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the images
+        run: docker compose --profile '*' build --pull
+      - name: Fail on serious vulnerabilities that an update would fix
+        run: ./scripts/scan-images.sh
+
   new-service:
     name: Generated service
     runs-on: ubuntu-latest

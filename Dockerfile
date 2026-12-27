@@ -13,7 +13,9 @@ FROM build AS layers
 ARG SERVICE
 RUN java -Djarmode=tools -jar ${SERVICE}/target/${SERVICE}.jar extract --layers --application-filename app.jar --destination /layers
 
-FROM eclipse-temurin:25-jre
+FROM eclipse-temurin:25-jre-noble
+# Security updates that came out after the image above was made
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=layers /layers/dependencies/ ./
 COPY --from=layers /layers/spring-boot-loader/ ./

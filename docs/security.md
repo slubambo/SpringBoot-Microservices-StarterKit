@@ -106,6 +106,41 @@ The gateway sends each request to whichever program is registered under a servic
 
 To open the dashboard at <http://localhost:18761>, sign in as `services` with that password. The health check needs no password.
 
+## Checking the images
+
+CI looks for known vulnerabilities in every image, also in Java and the operating system. It fails when there is a serious one, rated high or critical, that an update would fix. The images on Docker Hub are checked every Monday, because new vulnerabilities are found all the time.
+
+To check the images yourself:
+
+```bash
+docker compose --profile '*' build --pull --no-cache
+./scripts/scan-images.sh
+```
+
+**When it finds something**, the `TYPE` column shows where the problem is:
+
+- `deb` is the operating system. Building again, as above, installs its latest updates.
+- `java-archive` is a library. Update it in `pom.xml`, or merge the pull request that Dependabot made for it. If another library brings it in, set a newer version under `dependencyManagement` there, as is done for `guava`.
+- If there is no way to update yet, and you know that it does not affect you, accept it for now in `.grype.yaml`, with the reason.
+
+Then publish a new version, so that the images on Docker Hub get the update too.
+
+**To see what is in a published image**, such as the version of each library. This works for images published after 3.0.0:
+
+```bash
+docker buildx imagetools inspect slubambo/springboot-ms-user-service:latest \
+  --format '{{ range (index .SBOM "linux/amd64").SPDX.packages }}{{ println .name .versionInfo }}{{ end }}'
+```
+
+**To check that a published image was built by this repository**, and not by somebody else, use the [GitHub CLI](https://cli.github.com):
+
+```bash
+gh attestation verify oci://docker.io/slubambo/springboot-ms-user-service:latest \
+  --repo slubambo/SpringBoot-Microservices-StarterKit
+```
+
+GitHub only signs this for public repositories, and for private ones with GitHub Enterprise Cloud.
+
 ## Before you go to production
 
 **Use a permanent signing key.** Without one, the user service makes a new key at every start: everyone has to sign in again, and you cannot run two copies of it.
