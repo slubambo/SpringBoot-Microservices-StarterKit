@@ -29,10 +29,19 @@ jobs:
       - run: ./mvnw -B -ntp verify
 
   smoke-test:
-    name: Smoke test
+    name: Smoke test (${{ matrix.stack }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stack: basic
+            profiles: ''
+          - stack: all optional parts
+            profiles: observability,rate-limit
     env:
+      COMPOSE_PROFILES: ${{ matrix.profiles }}
       ADMIN_USERNAME: admin
       ADMIN_EMAIL: admin@example.com
       ADMIN_PASSWORD: only-for-this-ci-run

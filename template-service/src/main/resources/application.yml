@@ -48,6 +48,13 @@ eureka:
   instance:
     lease-renewal-interval-in-seconds: 5
 
+# Traces, metrics and logs are only sent when the "observability" profile is on
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+
 springdoc:
   api-docs:
     enabled: ${API_DOCS_ENABLED:true}

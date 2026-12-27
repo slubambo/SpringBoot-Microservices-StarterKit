@@ -17,6 +17,7 @@
 
 	<modules>
 		<module>service-common</module>
+		<module>service-observability</module>
 		<module>service-test</module>
 		<module>naming-server</module>
 		<module>api-gateway</module>
@@ -30,6 +31,7 @@
 		     Check https://spring.io/projects/spring-cloud before changing either one. -->
 		<spring-cloud.version>2026.0.1</spring-cloud.version>
 		<springdoc.version>3.3.1</springdoc.version>
+		<opentelemetry-logback-appender.version>2.34.0-alpha</opentelemetry-logback-appender.version>
 	</properties>
 
 	<dependencyManagement>
@@ -54,6 +56,11 @@
 			<dependency>
 				<groupId>com.microservices</groupId>
 				<artifactId>service-common</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.microservices</groupId>
+				<artifactId>service-observability</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>

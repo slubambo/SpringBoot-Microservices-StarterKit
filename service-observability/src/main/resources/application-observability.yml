@@ -1,0 +1,14 @@
+# Used by the gateway and every service when the "observability" profile is on
+management:
+  opentelemetry:
+    otlp:
+      endpoint: ${OTLP_ENDPOINT:http://localhost:14318}
+  otlp:
+    metrics:
+      export:
+        enabled: true
+        url: ${OTLP_ENDPOINT:http://localhost:14318}/v1/metrics
+        step: 15s
+  tracing:
+    sampling:
+      probability: ${TRACE_SAMPLING:1.0} # Record every request. Use a smaller share, such as 0.1, under real load.

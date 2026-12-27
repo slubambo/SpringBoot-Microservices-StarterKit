@@ -24,6 +24,20 @@ List<Report> reports(@CurrentUserId Long userId) { ... }
 
 Set `ADMIN_USERNAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` and start the stack. The account is created if that username does not exist yet. After that, an administrator can promote others with `PUT /user/{id}/roles`.
 
+## Limiting sign-in attempts
+
+Add `rate-limit` to `COMPOSE_PROFILES` in `.env` to slow down password guessing:
+
+```bash
+COMPOSE_PROFILES=rate-limit
+```
+
+Each client address can then try to sign in or sign up 10 times, and gets one more try every 6 seconds. After that the gateway answers `429`. Change the number with `SIGN_IN_ATTEMPTS_PER_MINUTE`. The count is kept in Valkey, the open-source continuation of Redis, so all copies of the gateway share it.
+
+If Valkey is down, people can still sign in, without the limit.
+
+**Behind a load balancer or proxy**, all requests seem to come from the proxy, so everyone would share one limit. Set `SERVER_FORWARD_HEADERS_STRATEGY=framework` on the gateway to use the address the proxy reports. Only do this if clients cannot reach the gateway directly, because they could otherwise report any address they like.
+
 ## Before you go to production
 
 **Use a permanent signing key.** Without one, the user service makes a new key at every start: everyone has to sign in again, and you cannot run two copies of it.

@@ -27,8 +27,8 @@ token() { printf '%s' "$BODY" | sed -E 's/.*"accessToken":"([^"]+)".*/\1/'; }
 
 # The gateway needs a few seconds to learn about services that have just started
 for _ in $(seq 1 30); do
-  status="$(curl -s -m 5 -o /dev/null -w '%{http_code}' -X POST -H "$JSON" -d '{}' "$GATEWAY/auth/sign-in" || true)"
-  [ "$status" = 400 ] && break
+  status="$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$GATEWAY/.well-known/jwks.json" || true)"
+  [ "$status" = 200 ] && break
   sleep 1
 done
 
@@ -69,5 +69,33 @@ if [ -n "${ADMIN_USERNAME:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
     -d "{\"usernameOrEmail\":\"$ADMIN_USERNAME\",\"password\":\"$ADMIN_PASSWORD\"}"
   check "an admin can list users" 200 "$GATEWAY/user" -H "Authorization: Bearer $(token)"
 fi
+
+# The optional parts are checked when COMPOSE_PROFILES lists them, as it does for Docker Compose
+case ",${COMPOSE_PROFILES:-}," in *,observability,*)
+  GRAFANA="http://localhost:${GRAFANA_PORT:-13000}/api/datasources/proxy/uid"
+  QUERY='{resource.service.name="api-gateway"} && {resource.service.name="template-service"} && {resource.service.name="user-service"}'
+  for _ in $(seq 1 30); do
+    BODY="$(curl -s -m 5 -G "$GRAFANA/tempo/api/search" --data-urlencode "q=$QUERY" || true)"
+    case "$BODY" in *'"traceID"'*) break ;; esac
+    sleep 1
+  done
+  case "$BODY" in
+    *'"traceID"'*) echo "ok    one trace follows a request through the gateway and both services" ;;
+    *) echo "FAIL  no trace covers the gateway and both services: $BODY"; exit 1 ;;
+  esac
+  for service in api-gateway user-service template-service; do
+    check "$service: its logs arrive" 200 -G "$GRAFANA/loki/loki/api/v1/query_range" \
+      --data-urlencode "query={service_name=\"$service\"}" --data-urlencode limit=1
+    case "$BODY" in *'"service_name"'*) ;; *) echo "FAIL  $service: no log lines"; exit 1 ;; esac
+  done
+esac
+
+case ",${COMPOSE_PROFILES:-}," in *,rate-limit,*)
+  for _ in $(seq 1 "$((${SIGN_IN_ATTEMPTS_PER_MINUTE:-10} + 1))"); do
+    curl -s -o /dev/null -X POST "$GATEWAY/auth/sign-in" -H "$JSON" -d '{"usernameOrEmail":"x","password":"x"}'
+  done
+  check "too many sign-in attempts are stopped" 429 -X POST "$GATEWAY/auth/sign-in" -H "$JSON" \
+    -d '{"usernameOrEmail":"x","password":"x"}'
+esac
 
 echo "All checks passed."
