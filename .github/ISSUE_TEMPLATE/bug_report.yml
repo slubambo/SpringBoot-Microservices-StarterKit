@@ -64,13 +64,16 @@ body:
         - label: api-gateway
         - label: user-service
         - label: template-service
+        - label: a service made with new-service.sh
+        - label: a shared module (service-common, service-observability, service-test)
+        - label: an optional part (observability, rate-limit)
         - label: docker-compose / infrastructure
 
   - type: textarea
     id: logs
     attributes:
       label: Logs and stack traces
-      description: Paste relevant logs/errors. Avoid secrets.
+      description: Paste relevant logs/errors. Remove passwords and tokens first.
       render: shell
 
   - type: textarea
@@ -79,10 +82,10 @@ body:
       label: Environment
       description: Versions and platform details.
       placeholder: |
+        - Starter kit version or commit:
         - OS:
-        - Java version:
-        - Maven version:
-        - Docker version:
-        - Docker Compose version:
+        - Docker and Docker Compose version:
+        - COMPOSE_PROFILES in .env:
+        - Java version, if you run services outside Docker:
     validations:
       required: true
