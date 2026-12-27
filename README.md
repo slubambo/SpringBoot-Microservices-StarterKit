@@ -11,13 +11,13 @@ This project is designed for two outcomes:
 
 ## Stack
 
-- Java 21
-- Spring Boot 4.0.1
-- Spring Cloud 2025.1.0
+- Java 25
+- Spring Boot 4.2.1
+- Spring Cloud 2026.0.1
 - Eureka (service discovery)
 - Spring Cloud Gateway (routing + auth filter)
 - OpenFeign (service-to-service calls)
-- MySQL / MariaDB
+- MySQL
 - Docker + Docker Compose
 
 ## Services in this repo
@@ -37,8 +37,8 @@ This project is designed for two outcomes:
 
 ## CI and Automation
 
-- `CI` workflow runs on pull requests to `main`, pushes to `main`, and manual dispatch.
-- CI validates each service with Maven `verify` and runs a Docker Compose smoke test for the full stack.
+- `CI` workflow runs on every pull request, on pushes to `main`, and manual dispatch.
+- CI builds and tests every service, then starts the full stack and runs `scripts/smoke-test.sh` against it.
 - `Docker Publish` workflow runs only on version tags (`v*`) or manual dispatch.
 - Merging to `main` does not push images to Docker Hub by default.
 
@@ -74,21 +74,11 @@ API_GATEWAY_PORT=19765 docker compose up -d
 ### 2. Build and run everything
 
 ```bash
-docker compose up -d
+docker compose up -d --build --wait
+./scripts/smoke-test.sh
 ```
 
-This pulls and runs the published Docker Hub images.
-
-If you changed code locally and want to rebuild images from source, package each service first, then run:
-
-```bash
-(cd naming-server && mvn -q -DskipTests package)
-(cd user-service && mvn -q -DskipTests package)
-(cd template-service && mvn -q -DskipTests package)
-(cd api-gateway && mvn -q -DskipTests package)
-
-docker compose up --build -d
-```
+The images are built from source inside Docker, so you do not need Java or Maven. Leave out `--build` to use the published Docker Hub images.
 
 ### 3. Check running services
 
@@ -115,14 +105,17 @@ docker compose down -v
 
 ## Local Run (without Docker)
 
-Run each service in separate terminals:
+This needs Java 25. The Maven wrapper downloads Maven for you.
 
 ```bash
-cd naming-server && mvn spring-boot:run
-cd user-service && mvn spring-boot:run
-cd template-service && mvn spring-boot:run
-cd api-gateway && mvn spring-boot:run
+docker compose up -d --wait mysql
+./mvnw -pl naming-server spring-boot:run
+./mvnw -pl user-service spring-boot:run
+./mvnw -pl template-service spring-boot:run
+./mvnw -pl api-gateway spring-boot:run
 ```
+
+Run each service in its own terminal. They connect to the MySQL container by default.
 
 ## Default environment variables
 
@@ -144,7 +137,7 @@ Key values:
 
 ### Option B: Local manual publish
 
-This repo includes `scripts/build-and-push-images.sh`, which follows your `buildx` approach and pushes all 4 service images.
+This repo includes `scripts/build-and-push-images.sh`, which builds and pushes all 4 service images.
 
 1. Login to Docker Hub
 
@@ -164,27 +157,10 @@ It pushes:
 - `slubambo/springboot-ms-template-service:latest`
 - `slubambo/springboot-ms-api-gateway:latest`
 
-### Equivalent manual `buildx` command style
-
-```bash
-docker buildx create --name multiarch --use
-docker buildx inspect --bootstrap
-
-docker buildx build \
-  --platform linux/amd64,linux/arm64 \
-  -t slubambo/springboot-ms-api-gateway:latest \
-  -f api-gateway/Dockerfile \
-  api-gateway \
-  --push
-```
-
-Repeat for the other service folders and image tags.
-
 ## Notes
 
 - `user-service` auto-creates `ROLE_USER` and `ROLE_ADMIN` at startup when missing.
 - Use strong secrets in `.env` for real deployments.
-- `spring-cloud-config` is optional and disabled in `docker-compose.yml`.
 
 ## Contributing
 

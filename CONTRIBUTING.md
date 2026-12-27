@@ -17,9 +17,8 @@ Useful contribution areas:
 
 ## Prerequisites
 
-- Java 21
-- Maven 3.9+
-- Docker + Docker Compose
+- Java 25
+- Docker with Docker Compose (the tests start their own database)
 - Git
 
 ## Local setup
@@ -57,17 +56,14 @@ Use descriptive branch names, for example:
 Before opening a PR, run:
 
 ```bash
-(cd naming-server && mvn -B -ntp verify)
-(cd user-service && mvn -B -ntp verify)
-(cd template-service && mvn -B -ntp verify)
-(cd api-gateway && mvn -B -ntp verify)
+./mvnw verify
 ```
 
 For Compose-related changes, also run:
 
 ```bash
-docker compose up -d --build
-docker compose ps
+docker compose up -d --build --wait
+./scripts/smoke-test.sh
 docker compose down -v
 ```
 
