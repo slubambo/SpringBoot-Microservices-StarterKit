@@ -7,10 +7,13 @@ import java.util.UUID;
 import com.microservices.test.TestDatabase;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -23,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 		"app.admin.email=boss@example.com", "app.admin.password=" + AccountApiTests.PASSWORD })
 @AutoConfigureRestTestClient
 @Import(TestDatabase.class)
+@ExtendWith(OutputCaptureExtension.class)
 class AccountApiTests {
 
 	static final String PASSWORD = "correct-horse";
@@ -58,6 +62,15 @@ class AccountApiTests {
 
 		signUp(username, "other-" + username + "@example.com").expectStatus().isEqualTo(409);
 		signUp("x" + username.substring(1), username + "@example.com").expectStatus().isEqualTo(409);
+	}
+
+	@Test
+	void aTakenEmailIsNotWrittenToTheLog(CapturedOutput log) {
+		String username = newUser();
+
+		signUp("x" + username.substring(1), username + "@example.com").expectStatus().isEqualTo(409);
+
+		assertThat(log).doesNotContain(username + "@example.com");
 	}
 
 	@Test
@@ -117,6 +130,8 @@ class AccountApiTests {
 
 		get("/user", tokenOf(username)).expectStatus().isForbidden();
 		send(client, HttpMethod.PUT, rolesPath, tokenOf(username), admin).expectStatus().isForbidden();
+		send(client, HttpMethod.PUT, "/user/" + idOf(username) + "/status", tokenOf(username), Map.of("status", "CLOSED"))
+				.expectStatus().isForbidden();
 
 		get("/user?size=1", tokenOf("boss")).expectStatus().isOk().expectBody().jsonPath("$.content.length()").isEqualTo(1);
 		send(client, HttpMethod.PUT, rolesPath, tokenOf("boss"), admin).expectStatus().isOk();

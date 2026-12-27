@@ -45,12 +45,20 @@ public class AccountService {
 		}
 		User user = new User(request.name(), request.username(), request.email(),
 				passwordEncoder.encode(request.password()), roles);
+		// Asking first keeps the address out of the logs, where a refused insert would leave it
+		if (users.existsByUsername(user.getUsername()) || users.existsByEmail(user.getEmail())) {
+			throw taken();
+		}
 		try {
 			return AccountDetails.of(users.saveAndFlush(user));
 		}
-		catch (DataIntegrityViolationException ex) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "That username or email is already taken.");
+		catch (DataIntegrityViolationException ex) { // Someone else took it just now
+			throw taken();
 		}
+	}
+
+	private static ResponseStatusException taken() {
+		return new ResponseStatusException(HttpStatus.CONFLICT, "That username or email is already taken.");
 	}
 
 	@Transactional(readOnly = true)

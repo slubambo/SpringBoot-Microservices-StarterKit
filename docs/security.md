@@ -58,6 +58,6 @@ echo 'JWT_PRIVATE_KEY_LOCATION=file:/run/secrets/jwt.pem' >> .env
 
 **Set `EUREKA_SELF_PRESERVATION=true`**, so that a network fault does not make the naming server forget your services.
 
-**Put HTTPS in front of the gateway**, and do not publish the ports of the services behind it.
+**Put HTTPS in front of the gateway**, and do not publish the ports of the services behind it. This matters most for the naming server. It has no sign-in, and a program that registers there as `user-service` would receive people's passwords.
 
 **Know the limits.** A token works until it expires, one hour by default, even if the user is suspended in the meantime. Lower `JWT_LIFETIME` if that is too long for you.
