@@ -6,7 +6,7 @@
 2. The client sends the token with each request: `Authorization: Bearer <token>`.
 3. The gateway checks the signature, issuer and expiry. It gets the public key from `/.well-known/jwks.json` on the user service.
 4. The service checks the token again, reads the user id and roles from it, and applies its own rules.
-5. When a service calls another service through Feign, the caller's token goes along.
+5. When a service calls another service through an `@HttpExchange` interface, the caller's token goes along. It is not sent to addresses outside the kit.
 
 Services get steps 4 and 5 from the `service-common` module.
 
