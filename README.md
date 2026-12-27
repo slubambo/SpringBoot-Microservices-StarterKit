@@ -120,7 +120,7 @@ Go through [the security checklist](docs/security.md#before-you-go-to-production
 
 ## Publishing images
 
-Pushing a version tag, such as `v2.0.0`, builds the images for amd64 and arm64 and pushes them to Docker Hub, tagged with the version and `latest`. This needs two repository secrets: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+Pushing a version tag, such as `v2.0.0`, builds the images for amd64 and arm64 and pushes them to Docker Hub, tagged with the version and `latest`. It then starts the published images and tries them out. This needs two repository secrets: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
 
 To publish from your own machine:
 
