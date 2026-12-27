@@ -32,6 +32,10 @@ jobs:
     name: Smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      ADMIN_USERNAME: admin
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: only-for-this-ci-run
     steps:
       - uses: actions/checkout@v7
       - name: Build the images and start the stack

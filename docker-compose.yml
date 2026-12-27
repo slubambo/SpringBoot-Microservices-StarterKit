@@ -53,9 +53,14 @@ services:
       DB_PORT: 5432
       DB_PASSWORD: ${SERVICE_DB_PASSWORD:-local-dev-only}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
-      JWT_SECRET: ${JWT_SECRET:-starter-kit-dev-secret-change-me-please-change-this-value-0123456789-abcdef0123456789}
-      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-10800000}
-      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-*}"
+      JWT_ISSUER: ${JWT_ISSUER:-https://starter-kit.example}
+      JWT_LIFETIME: ${JWT_LIFETIME:-1h}
+      JWT_PRIVATE_KEY_LOCATION: ${JWT_PRIVATE_KEY_LOCATION:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - ./secrets:/run/secrets:ro
     ports:
       - "127.0.0.1:${USER_SERVICE_PORT:-18000}:8000"
 
@@ -77,6 +82,8 @@ services:
       DB_PORT: 5432
       DB_PASSWORD: ${SERVICE_DB_PASSWORD:-local-dev-only}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
+      JWKS_URI: http://user-service:8000/.well-known/jwks.json
+      JWT_ISSUER: ${JWT_ISSUER:-https://starter-kit.example}
     ports:
       - "127.0.0.1:${TEMPLATE_SERVICE_PORT:-18100}:8100"
 
@@ -97,7 +104,9 @@ services:
     environment:
       SERVER_PORT: 8765
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
-      JWT_SECRET: ${JWT_SECRET:-starter-kit-dev-secret-change-me-please-change-this-value-0123456789-abcdef0123456789}
+      JWKS_URI: http://user-service:8000/.well-known/jwks.json
+      JWT_ISSUER: ${JWT_ISSUER:-https://starter-kit.example}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
     ports:
       - "127.0.0.1:${API_GATEWAY_PORT:-18765}:8765"
 

@@ -1,6 +1,9 @@
 spring:
   application:
     name: template-service
+  mvc:
+    problemdetails:
+      enabled: true
   datasource:
     # The default port is the one Docker Compose publishes, so running from an IDE just works
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:25432}/${DB_NAME:template_service}
@@ -14,6 +17,14 @@ spring:
     loadbalancer:
       cache:
         ttl: 5s
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWKS_URI:http://localhost:8000/.well-known/jwks.json}
+          issuer-uri: ${JWT_ISSUER:https://starter-kit.example}
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
 
 server:
   port: ${SERVER_PORT:8100}

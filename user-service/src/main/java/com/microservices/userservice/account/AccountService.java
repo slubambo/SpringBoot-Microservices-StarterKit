@@ -1,0 +1,93 @@
+package com.microservices.userservice.account;
+
+import java.util.Set;
+
+import com.microservices.userservice.token.TokenService;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class AccountService {
+
+	private final UserRepository users;
+
+	private final PasswordEncoder passwordEncoder;
+
+	private final TokenService tokens;
+
+	private final String hashForUnknownUsers;
+
+	AccountService(UserRepository users, PasswordEncoder passwordEncoder, TokenService tokens) {
+		this.users = users;
+		this.passwordEncoder = passwordEncoder;
+		this.tokens = tokens;
+		this.hashForUnknownUsers = passwordEncoder.encode("no user has this password");
+	}
+
+	public AccountDetails signUp(SignUpRequest request) {
+		return create(request, Set.of(Role.USER));
+	}
+
+	AccountDetails create(SignUpRequest request, Set<Role> roles) {
+		User user = new User(request.name(), request.username(), request.email(),
+				passwordEncoder.encode(request.password()), roles);
+		try {
+			return AccountDetails.of(users.saveAndFlush(user));
+		}
+		catch (DataIntegrityViolationException ex) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "That username or email is already taken.");
+		}
+	}
+
+	@Transactional(readOnly = true)
+	public SignInResponse signIn(SignInRequest request) {
+		String login = User.normalise(request.usernameOrEmail());
+		User user = users.findByUsernameOrEmail(login, login).orElse(null);
+
+		// Check a password even when there is no such user. Otherwise a faster answer would
+		// reveal which accounts exist.
+		String hash = user != null ? user.getPassword() : hashForUnknownUsers;
+		if (!passwordEncoder.matches(request.password(), hash) || user == null) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong username or password.");
+		}
+		if (user.getStatus() != Status.ACTIVE) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is not active.");
+		}
+
+		TokenService.Token token = tokens.issueFor(user);
+		return new SignInResponse(token.value(), "Bearer", token.lifetime().toSeconds(), AccountDetails.of(user));
+	}
+
+	@Transactional(readOnly = true)
+	public User find(Long id) {
+		return users.findById(id)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "There is no user " + id + "."));
+	}
+
+	@Transactional(readOnly = true)
+	public Page<AccountDetails> list(Pageable page) {
+		return users.findAll(page).map(AccountDetails::of);
+	}
+
+	@Transactional
+	public AccountDetails changeStatus(Long id, Status status) {
+		User user = find(id);
+		user.setStatus(status);
+		return AccountDetails.of(user);
+	}
+
+	@Transactional
+	public AccountDetails changeRoles(Long id, Set<Role> roles) {
+		User user = find(id);
+		user.setRoles(roles);
+		return AccountDetails.of(user);
+	}
+
+}

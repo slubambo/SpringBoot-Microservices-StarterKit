@@ -16,6 +16,8 @@
 	<name>Spring Boot Microservices Starter Kit</name>
 
 	<modules>
+		<module>service-common</module>
+		<module>service-test</module>
 		<module>naming-server</module>
 		<module>api-gateway</module>
 		<module>user-service</module>
@@ -27,7 +29,6 @@
 		<!-- Each Spring Cloud release train supports specific Spring Boot versions.
 		     Check https://spring.io/projects/spring-cloud before changing either one. -->
 		<spring-cloud.version>2026.0.1</spring-cloud.version>
-		<jjwt.version>0.11.5</jjwt.version>
 	</properties>
 
 	<dependencyManagement>
@@ -40,19 +41,14 @@
 				<scope>import</scope>
 			</dependency>
 			<dependency>
-				<groupId>io.jsonwebtoken</groupId>
-				<artifactId>jjwt-api</artifactId>
-				<version>${jjwt.version}</version>
+				<groupId>com.microservices</groupId>
+				<artifactId>service-common</artifactId>
+				<version>${project.version}</version>
 			</dependency>
 			<dependency>
-				<groupId>io.jsonwebtoken</groupId>
-				<artifactId>jjwt-impl</artifactId>
-				<version>${jjwt.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>io.jsonwebtoken</groupId>
-				<artifactId>jjwt-jackson</artifactId>
-				<version>${jjwt.version}</version>
+				<groupId>com.microservices</groupId>
+				<artifactId>service-test</artifactId>
+				<version>${project.version}</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
