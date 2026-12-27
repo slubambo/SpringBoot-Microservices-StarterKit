@@ -1,6 +1,21 @@
 # Changelog
 
-## Unreleased
+## 3.1.0
+
+Your own names in one command, complete accounts, and images that are checked for vulnerabilities. The images of 3.0.0 have serious known vulnerabilities, so please update.
+
+### Upgrading from 3.0
+
+Data and settings stay as they are. After you have merged this version into your project:
+
+1. If you made services of your own, let them use the new version too. For `orders-service`, this changes the version at the top of its `pom.xml`:
+
+   ```bash
+   sed -i.bak 's|<version>3.0.0</version>|<version>3.1.0</version>|' orders-service/pom.xml && rm orders-service/pom.xml.bak
+   ```
+
+2. Build and start everything again with `docker compose up -d --build --wait`. Settings that are missing in your `.env` have the values from `.env.example`.
+3. Before you use this in production, [set your own mail server](docs/security.md#before-you-go-to-production).
 
 ### New
 

@@ -73,13 +73,6 @@ app:
       template-service:
         secret: ${TEMPLATE_SERVICE_SECRET:template-service-dev-only}
         may-call: user-service
-  email:
-    from: ${MAIL_FROM:no-reply@starter-kit.example}
-    # The links in emails lead to the pages /reset-password and /confirm-email there, see docs/security.md
-    web-app-url: ${WEB_APP_URL:http://localhost:3000}
-    confirmation-required: ${EMAIL_CONFIRMATION_REQUIRED:false}
-    password-link-lifetime: 1h
-    confirmation-link-lifetime: 24h
   events:
     send-every: 1s
   # Creates the first administrator. Leave empty to create none.
@@ -87,6 +80,13 @@ app:
     username: ${ADMIN_USERNAME:}
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+  email:
+    from: ${MAIL_FROM:no-reply@starter-kit.example}
+    # The links in emails lead to the pages /reset-password and /confirm-email there, see docs/security.md
+    web-app-url: ${WEB_APP_URL:http://localhost:3000}
+    confirmation-required: ${EMAIL_CONFIRMATION_REQUIRED:false}
+    password-link-lifetime: 1h
+    confirmation-link-lifetime: 24h
 
 logging:
   level:
