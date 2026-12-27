@@ -7,8 +7,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
+import org.springframework.cloud.gateway.route.RouteLocator;
+import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -18,8 +22,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
-@Import(FakeUserService.Config.class)
+@Import({ FakeUserService.Config.class, GatewaySecurityTests.RouteToAFixedAddress.class })
 class GatewaySecurityTests {
+
+	/** Like a route to a program that is not one of our services. */
+	@TestConfiguration(proxyBeanMethods = false)
+	static class RouteToAFixedAddress {
+
+		@Bean
+		RouteLocator outside(RouteLocatorBuilder routes, FakeUserService server) {
+			return routes.routes().route("outside", route -> route.path("/outside").uri(server.url())).build();
+		}
+
+	}
 
 	@Autowired
 	private WebTestClient client;
@@ -42,6 +57,16 @@ class GatewaySecurityTests {
 		JWTClaimsSet token = userService.tokenReceivedAt("/user/me");
 		assertThat(token.getSubject()).isEqualTo("7");
 		assertThat(token.getAudience()).as("where the token works").containsExactly("user-service");
+	}
+
+	@Test
+	void anAddressOutsideTheKitGetsNoToken() {
+		userService.respond("/outside", 200, "{}");
+
+		client.get().uri("/outside").headers(headers -> headers.setBearerAuth(userService.tokenFor(7, "amina", "USER")))
+				.exchange().expectStatus().isOk();
+
+		assertThat(userService.authorizationReceivedAt("/outside")).isEmpty();
 	}
 
 	@Test

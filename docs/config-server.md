@@ -44,10 +44,11 @@ Do not put passwords in these files if you commit them. Keep those in `.env`.
 
 ## Keep the settings in a Git repository
 
-This gives you a history of changes, and reviews before they go live. In `docker-compose.yml`, replace the volume of `config-server` with these settings:
+This gives you a history of changes, and reviews before they go live. In `docker-compose.yml`, under `config-server`, remove `volumes` with the line below it, and add the last two lines here to its `environment`:
 
 ```yaml
 environment:
+  CONFIG_SERVER_PASSWORD: ${CONFIG_SERVER_PASSWORD:-config-server-dev-only}
   SPRING_PROFILES_ACTIVE: git
   SPRING_CLOUD_CONFIG_SERVER_GIT_URI: https://github.com/your-name/your-settings
 ```

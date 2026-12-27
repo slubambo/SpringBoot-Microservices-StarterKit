@@ -24,10 +24,6 @@ spring:
     producer:
       properties:
         max.block.ms: 3000 # If Kafka is away, stop waiting and try again later
-  cloud:
-    config:
-      import-check:
-        enabled: false # The config server is only used when the "config-server" profile is on
   security:
     oauth2:
       resourceserver:
@@ -70,6 +66,11 @@ app:
     username: ${ADMIN_USERNAME:}
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+
+logging:
+  level:
+    # At the info level, this writes the address of the naming server with the password in it
+    com.netflix.discovery.shared.transport.decorator.RedirectingEurekaHttpClient: warn
 
 # Traces, metrics and logs are only sent when the "observability" profile is on
 management:
