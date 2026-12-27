@@ -44,6 +44,10 @@ _Avoid_: State, enabled flag
 What a **User** may do: `USER` or `ADMIN`.
 _Avoid_: User type, permission, authority
 
+**Sign-in**:
+One time that a **User** signed in on one device. It lasts until they sign out, their **Account** is no longer active, or it expires. Every **Access token** belongs to one.
+_Avoid_: Session, login
+
 **Access token**:
 Signed proof of who the **Caller** is and which **Roles** they have, valid for a limited time and in one place: at the **Gateway**, or at one **Service**.
 _Avoid_: Session, API key

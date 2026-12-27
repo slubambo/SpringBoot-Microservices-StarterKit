@@ -11,7 +11,7 @@ In 2.0 a token from signing in worked at every service, and services passed it a
 
 ## Consequences
 
-- The first request of a user to a service takes one extra call to the user service. The gateway keeps the result for up to 15 minutes.
+- The first request of a user to a service takes one extra call to the user service. The gateway then keeps the token for a while, see [decision 5](0005-the-gateway-checks-sign-ins.md).
 - When the user service is away, people can go on using the services they used in the last minutes, but not others.
 - A service that calls others has to be on the list in the user service. `new-service.sh` adds it.
 - The secret protects against a leaked token, not against a service that is taken over completely. That one can still act for the users who call it, but only at the services on its list.

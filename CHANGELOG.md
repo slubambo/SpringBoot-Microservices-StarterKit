@@ -5,6 +5,7 @@
 ### New
 
 - The naming server asks for a password, `NAMING_SERVER_PASSWORD`. **If you made your own services with 2.0.0**, copy the new `EUREKA_DEFAULT_ZONE` line from `template-service` in `docker-compose.yml` to each of them, and the new `defaultZone` line in its `application.yml`. Without it they cannot register.
+- Users can sign out, with `POST /auth/sign-out`. [Suspending a user or changing their roles](docs/security.md#ending-a-sign-in) now takes effect within a minute, instead of when their token expires. Everyone has to sign in again once after the update. **If you added your own migrations to the user service**, first rename `V2__create_sign_ins.sql` to your next free number.
 
 ### Changed
 

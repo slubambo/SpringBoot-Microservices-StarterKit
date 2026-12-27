@@ -112,7 +112,7 @@ docker compose up -d --wait postgres
 
 The gateway is then at <http://localhost:8765>. In an IDE, run the `...Application` classes instead. They need no extra settings.
 
-To change the database, add a file to the service's `src/main/resources/db/migration`, such as `V2__add_due_date.sql`. Flyway applies it at the next start.
+To change the database, add a file to the service's `src/main/resources/db/migration`, named with the next free number, such as `V5__add_due_date.sql`. Flyway applies it at the next start.
 
 ## Before production
 
@@ -134,7 +134,7 @@ DOCKERHUB_USERNAME=your-name IMAGE_TAG=latest ./scripts/build-and-push-images.sh
 - [Security](docs/security.md): how requests are checked, and how to protect an endpoint
 - [Traces, metrics and logs](docs/observability.md)
 - [Glossary](GLOSSARY.md): the words this project uses
-- [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, why each token works at one service, and why Valkey is optional
+- [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, why each token works at one service, how sign-ins end, and why Valkey is optional
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
 

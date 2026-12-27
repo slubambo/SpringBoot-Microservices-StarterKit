@@ -85,6 +85,9 @@ check "the API docs page opens" 200 -L "$GATEWAY/swagger-ui.html"
 
 check "a normal user cannot list users" 403 "$GATEWAY/user" -H "Authorization: Bearer $TOKEN"
 
+check "the user can sign out" 204 -X POST "$GATEWAY/auth/sign-out" -H "Authorization: Bearer $TOKEN"
+check "their token no longer works" 401 "$GATEWAY/user/me" -H "Authorization: Bearer $TOKEN"
+
 if [ -n "${ADMIN_USERNAME:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
   check "the first admin can sign in" 200 -X POST "$GATEWAY/auth/sign-in" -H "$JSON" \
     -d "{\"usernameOrEmail\":\"$ADMIN_USERNAME\",\"password\":\"$ADMIN_PASSWORD\"}"
