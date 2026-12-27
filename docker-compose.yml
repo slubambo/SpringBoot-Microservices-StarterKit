@@ -3,20 +3,23 @@ name: springboot-microservices-starterkit
 # Ports are published on 127.0.0.1 only, so the stack is not open to your network.
 
 services:
-  mysql:
-    image: mysql:8.4
+  postgres:
+    image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+      SERVICE_DB_PASSWORD: ${SERVICE_DB_PASSWORD:-local-dev-only}
+      SERVICE_DATABASES: user_service template_service
     ports:
-      - "127.0.0.1:${DB_PORT:-13306}:3306"
+      - "127.0.0.1:${POSTGRES_PORT:-25432}:5432"
     volumes:
-      - mysql-data:/var/lib/mysql
-      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+      - postgres-data:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p$${MYSQL_ROOT_PASSWORD} --silent"]
-      interval: 5s
-      timeout: 5s
+      # Over TCP, which only answers once the databases have been created
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 3s
+      timeout: 3s
       retries: 20
       start_period: 20s
 
@@ -40,17 +43,15 @@ services:
         SERVICE: user-service
     restart: unless-stopped
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       naming-server:
         condition: service_healthy
     environment:
       SERVER_PORT: 8000
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_USERNAME: ${DB_USERNAME:-root}
-      DB_PASSWORD: ${DB_PASSWORD:-root}
-      USER_DB_NAME: ${USER_DB_NAME:-users_db}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_PASSWORD: ${SERVICE_DB_PASSWORD:-local-dev-only}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
       JWT_SECRET: ${JWT_SECRET:-starter-kit-dev-secret-change-me-please-change-this-value-0123456789-abcdef0123456789}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-10800000}
@@ -66,17 +67,15 @@ services:
         SERVICE: template-service
     restart: unless-stopped
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       naming-server:
         condition: service_healthy
     environment:
       SERVER_PORT: 8100
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_USERNAME: ${DB_USERNAME:-root}
-      DB_PASSWORD: ${DB_PASSWORD:-root}
-      TEMPLATE_DB_NAME: ${TEMPLATE_DB_NAME:-canva}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_PASSWORD: ${SERVICE_DB_PASSWORD:-local-dev-only}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
     ports:
       - "127.0.0.1:${TEMPLATE_SERVICE_PORT:-18100}:8100"
@@ -103,4 +102,4 @@ services:
       - "127.0.0.1:${API_GATEWAY_PORT:-18765}:8765"
 
 volumes:
-  mysql-data:
+  postgres-data:

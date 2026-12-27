@@ -1,0 +1,4 @@
+# Tests run on their own, without a naming server
+eureka:
+  client:
+    enabled: false

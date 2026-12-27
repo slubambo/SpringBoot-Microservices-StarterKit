@@ -27,6 +27,7 @@ public class UserService {
 			response.setUsername(user.getUsername());
 			response.setEmail(user.getEmail());
 			response.setStatus(user.getStatus());
+			response.setRoles(user.getRoles());
 
 		}
 
@@ -40,7 +41,8 @@ public class UserService {
 		Optional<User> user = request.getId() != null ? userRepository.findById(request.getId()) : Optional.empty();
 
 		user = !user.isPresent() && request.getUsernameOrEmail() != null
-				? userRepository.findByUsernameOrEmail(request.getUsernameOrEmail(), request.getUsernameOrEmail())
+				? userRepository.findByUsernameOrEmail(User.normalise(request.getUsernameOrEmail()),
+						User.normalise(request.getUsernameOrEmail()))
 				: user;
 
 		if (user.isPresent()) {

@@ -3,13 +3,13 @@ spring:
     name: template-service
   datasource:
     # The default port is the one Docker Compose publishes, so running from an IDE just works
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:13306}/${TEMPLATE_DB_NAME:canva}?allowPublicKeyRetrieval=true&useSSL=false
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:root}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:25432}/${DB_NAME:template_service}
+    username: ${DB_USERNAME:template_service}
+    password: ${DB_PASSWORD:local-dev-only}
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: none
+      ddl-auto: validate # Flyway owns the schema, see db/migration
   cloud:
     loadbalancer:
       cache:

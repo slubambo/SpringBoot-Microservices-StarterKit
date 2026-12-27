@@ -1,7 +1,7 @@
 package com.microservices.userservice.service;
 
-import java.util.Collections;
 import java.util.Optional;
+import java.util.Set;
 import java.net.URI;
 
 import org.slf4j.Logger;
@@ -18,18 +18,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.microservices.userservice.controller.AuthenticationController;
-import com.microservices.userservice.exception.AppException;
 import com.microservices.userservice.model.Role;
+import com.microservices.userservice.model.Status;
 import com.microservices.userservice.model.User;
 import com.microservices.userservice.payload.auth.JwtAuthenticationResponse;
 import com.microservices.userservice.payload.auth.LoginRequest;
 import com.microservices.userservice.payload.auth.SignUpRequest;
 import com.microservices.userservice.payload.general.ApiResponse;
-import com.microservices.userservice.repository.RoleRepository;
 import com.microservices.userservice.repository.UserRepository;
 import com.microservices.userservice.security.JwtTokenProvider;
-import com.microservices.userservice.util.enums.RoleName;
-import com.microservices.userservice.util.enums.Status;
 
 import jakarta.validation.Valid;
 
@@ -51,9 +48,6 @@ public class AuthenticationService {
 	@Autowired
 	private UserService userService;
 
-	@Autowired
-	RoleRepository roleRepository;
-
 	private Logger logger = LoggerFactory.getLogger(AuthenticationController.class);
 
 	public ResponseEntity<?> authenticateUser(LoginRequest loginRequest) {
@@ -63,8 +57,8 @@ public class AuthenticationService {
 		String jwt = null;
 
 		Optional<User> userPick = loginRequest.getUsernameOrEmail() != null && loginRequest.getUsernameOrEmail() != null
-				? userRepository.findByUsernameOrEmail(loginRequest.getUsernameOrEmail(),
-						loginRequest.getUsernameOrEmail())
+				? userRepository.findByUsernameOrEmail(User.normalise(loginRequest.getUsernameOrEmail()),
+						User.normalise(loginRequest.getUsernameOrEmail()))
 				: Optional.empty();
 
 		if (userPick.isPresent()) {
@@ -104,24 +98,16 @@ public class AuthenticationService {
 	}
 
 	public ResponseEntity<?> registerUser(@Valid SignUpRequest signUpRequest) {
-		if (userRepository.existsByUsername(signUpRequest.getUsername())) {
+		if (userRepository.existsByUsername(User.normalise(signUpRequest.getUsername()))) {
 			return new ResponseEntity(new ApiResponse(false, "Username is already taken!"), HttpStatus.BAD_REQUEST);
 		}
 
-		if (userRepository.existsByEmail(signUpRequest.getEmail())) {
+		if (userRepository.existsByEmail(User.normalise(signUpRequest.getEmail()))) {
 			return new ResponseEntity(new ApiResponse(false, "Email Address already in use!"), HttpStatus.BAD_REQUEST);
 		}
 
-		// Creating user's account
 		User user = new User(signUpRequest.getName(), signUpRequest.getUsername(), signUpRequest.getEmail(),
-				signUpRequest.getPassword());
-
-		user.setPassword(passwordEncoder.encode(user.getPassword()));
-
-		Role userRole = roleRepository.findByName(RoleName.ROLE_USER)
-				.orElseThrow(() -> new AppException("User Role not set."));
-
-		user.setRoles(Collections.singleton(userRole));
+				passwordEncoder.encode(signUpRequest.getPassword()), Set.of(Role.USER));
 
 		User result = userRepository.save(user);
 
