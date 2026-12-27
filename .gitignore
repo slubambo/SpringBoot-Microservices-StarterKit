@@ -5,6 +5,8 @@
 
 # Other patterns to ignore
 .env
+.env.*
+!.env.example
 *.txt
 *.ser
 *.prefs
