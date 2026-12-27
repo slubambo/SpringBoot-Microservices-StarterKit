@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- `scripts/setup.sh` turns the kit into your own project: it changes the Java package, the project name and the image names in one go, and leaves out the optional parts that you do not want.
+
 ## 3.0.0
 
 Safer tokens, signing out, Kubernetes, and optional events and settings in one place. Data from 2.x stays. [Upgrading from 2.x](docs/upgrading-from-2.x.md) has the steps, also for services that you made yourself.

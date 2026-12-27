@@ -78,15 +78,20 @@ while IFS= read -r file; do
   target="$(printf '%s' "$file" | rename)"
   mkdir -p "$(dirname "$target")"
   rename < "$file" > "$target"
-done < <(find template-service/pom.xml template-service/src k8s/template-service.yaml -type f -not -name '.*')
+done < <(find template-service/pom.xml template-service/src k8s/template-service.yaml -type f -not -name '.*' 2>/dev/null)
 
 # 2. Connect it
-for file in pom.xml docker-compose.yml .env.example {api-gateway,user-service}/src/main/resources/application.yml \
-  kustomization.yaml k8s/{settings.yml,postgres.yaml,user-service.yaml}; do
+for file in pom.xml docker-compose.yml .env.example {api-gateway,user-service}/src/main/resources/application.yml; do
   rewrite "$file" repeat_for_new_service
 done
 rewrite docker-compose.yml sed -E "s/^( +SERVICE_DATABASES: .*)$/\1 $SNAKE/"
-rewrite k8s/postgres.yaml sed -E "s/^( +value: user_service .*)$/\1 $SNAKE/"
+
+if [ -d k8s ]; then
+  for file in kustomization.yaml k8s/{settings.yml,postgres.yaml,user-service.yaml}; do
+    rewrite "$file" repeat_for_new_service
+  done
+  rewrite k8s/postgres.yaml sed -E "s/^( +value: user_service .*)$/\1 $SNAKE/"
+fi
 
 cat <<EOF
 Created $SERVICE. Its API is at /$BASE on the gateway.

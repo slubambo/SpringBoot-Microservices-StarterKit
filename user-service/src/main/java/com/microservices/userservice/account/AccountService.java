@@ -36,8 +36,9 @@ public class AccountService {
 
 	private final String hashForUnknownUsers;
 
-	AccountService(UserRepository users, SignInRepository signIns, PasswordEncoder passwordEncoder, TokenService tokens,
-			ApplicationEventPublisher events) {
+	AccountService(UserRepository users, SignInRepository signIns, PasswordEncoder passwordEncoder,
+			ApplicationEventPublisher events,
+			TokenService tokens) {
 		this.users = users;
 		this.signIns = signIns;
 		this.passwordEncoder = passwordEncoder;
