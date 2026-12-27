@@ -28,6 +28,7 @@ This project is designed for two outcomes:
 - `user-service`: accounts, sign-in and roles
 - `template-service`: the starting point for your own service
 - `service-common`: security and auditing that every service shares
+- `service-observability`: sends traces, metrics and logs when you turn that on
 - `service-test`: test helpers, such as a throwaway database and a stand-in for the user service
 
 ## Architecture (request flow)
@@ -50,6 +51,13 @@ This copies `template-service` to `orders-service` and connects it to the build,
 ## API docs
 
 Open `http://localhost:18765/swagger-ui.html` and pick a service at the top right. To call secured endpoints, sign in with `POST /auth/sign-in`, copy the `accessToken`, and paste it under **Authorize**. Set `API_DOCS_ENABLED=false` in production.
+
+## Optional parts
+
+Turn these on with `COMPOSE_PROFILES` in `.env`, separated by commas:
+
+- `observability`: traces, metrics and logs in Grafana, at `http://localhost:13000`. See `docs/observability.md`.
+- `rate-limit`: limits repeated sign-in attempts, using Valkey. See `docs/security.md`.
 
 ## CI and Automation
 
@@ -125,6 +133,7 @@ This needs Java 25. The Maven wrapper downloads Maven for you.
 
 ```bash
 docker compose up -d --wait postgres
+./mvnw -DskipTests install   # once, and after changing a shared module
 ./mvnw -pl naming-server spring-boot:run
 ./mvnw -pl user-service spring-boot:run
 ./mvnw -pl template-service spring-boot:run

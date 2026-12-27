@@ -52,6 +52,9 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_PASSWORD: ${SERVICE_DB_PASSWORD:-local-dev-only}
+      # Turns on the Spring profiles that match the optional parts of this file
+      SPRING_PROFILES_ACTIVE: ${COMPOSE_PROFILES:-}
+      OTLP_ENDPOINT: http://observability:4318
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
       JWT_ISSUER: ${JWT_ISSUER:-https://starter-kit.example}
@@ -82,6 +85,8 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_PASSWORD: ${SERVICE_DB_PASSWORD:-local-dev-only}
+      SPRING_PROFILES_ACTIVE: ${COMPOSE_PROFILES:-}
+      OTLP_ENDPOINT: http://observability:4318
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
       JWKS_URI: http://user-service:8000/.well-known/jwks.json
@@ -105,6 +110,11 @@ services:
         condition: service_healthy
     environment:
       SERVER_PORT: 8765
+      SPRING_PROFILES_ACTIVE: ${COMPOSE_PROFILES:-}
+      OTLP_ENDPOINT: http://observability:4318
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      SIGN_IN_ATTEMPTS_PER_MINUTE: ${SIGN_IN_ATTEMPTS_PER_MINUTE:-10}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
       JWKS_URI: http://user-service:8000/.well-known/jwks.json
@@ -112,6 +122,30 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
     ports:
       - "127.0.0.1:${API_GATEWAY_PORT:-18765}:8765"
+
+  # Optional parts, started when their name is listed in COMPOSE_PROFILES
+
+  # Grafana, with storage for traces, metrics and logs. For development, not for production.
+  observability:
+    image: grafana/otel-lgtm:0.44.0
+    profiles: [observability]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-13000}:3000"
+      - "127.0.0.1:${OTLP_PORT:-14318}:4318" # For services started outside Docker
+
+  # Counts sign-in attempts. Valkey is the open-source continuation of Redis.
+  valkey:
+    image: valkey/valkey:9-alpine
+    profiles: [rate-limit]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${VALKEY_PORT:-26379}:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
 volumes:
   postgres-data:

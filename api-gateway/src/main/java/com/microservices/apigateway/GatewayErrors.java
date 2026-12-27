@@ -55,6 +55,7 @@ class GatewayErrors implements ErrorWebExceptionHandler, ServerAuthenticationEnt
 		}
 		return write(exchange.getResponse(), status, switch (status.value()) {
 			case 404 -> "Nothing answers this path.";
+			case 429 -> "Too many attempts. Wait a minute and try again.";
 			case 503 -> "This service is not available right now. Try again in a moment.";
 			default -> "The request could not be handled.";
 		});
