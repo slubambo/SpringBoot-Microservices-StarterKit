@@ -9,6 +9,7 @@ import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jose.util.DefaultResourceRetriever;
 import tools.jackson.databind.json.JsonMapper;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -20,7 +21,9 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtAudienceValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -50,10 +53,13 @@ public class ServiceSecurityAutoConfiguration {
 	 * Keeps the user service's public key until a token arrives that was signed with another
 	 * one. Spring Boot's own version drops the key every five minutes, so it stops accepting
 	 * tokens when the user service is away for longer.
+	 *
+	 * <p>A token must also be meant for this service, so one that leaked from another is refused.
 	 */
 	@Bean
 	@ConditionalOnMissingBean
-	JwtDecoder jwtDecoder(OAuth2ResourceServerProperties properties) throws MalformedURLException {
+	JwtDecoder jwtDecoder(OAuth2ResourceServerProperties properties,
+			@Value("${spring.application.name}") String thisService) throws MalformedURLException {
 		var retriever = new DefaultResourceRetriever(KEY_TIMEOUT_MS, KEY_TIMEOUT_MS);
 		JWKSource<SecurityContext> keys = JWKSourceBuilder
 				.create(URI.create(properties.getJwt().getJwkSetUri()).toURL(), retriever)
@@ -62,7 +68,8 @@ public class ServiceSecurityAutoConfiguration {
 				.rateLimited(false)
 				.build();
 		NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSource(keys).jwsAlgorithm(SignatureAlgorithm.RS256).build();
-		decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.getJwt().getIssuerUri()));
+		decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(
+				new JwtIssuerValidator(properties.getJwt().getIssuerUri()), new JwtAudienceValidator(thisService)));
 		return decoder;
 	}
 

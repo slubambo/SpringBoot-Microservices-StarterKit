@@ -1,13 +1,18 @@
 package com.microservices.apigateway;
 
 import com.microservices.test.FakeUserService;
+import com.nimbusds.jwt.JWTClaimsSet;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
+import org.springframework.cloud.gateway.route.RouteLocator;
+import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -17,8 +22,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
-@Import(FakeUserService.Config.class)
+@Import({ FakeUserService.Config.class, GatewaySecurityTests.RouteToAFixedAddress.class })
 class GatewaySecurityTests {
+
+	/** Like a route to a program that is not one of our services. */
+	@TestConfiguration(proxyBeanMethods = false)
+	static class RouteToAFixedAddress {
+
+		@Bean
+		RouteLocator outside(RouteLocatorBuilder routes, FakeUserService server) {
+			return routes.routes().route("outside", route -> route.path("/outside").uri(server.url())).build();
+		}
+
+	}
 
 	@Autowired
 	private WebTestClient client;
@@ -28,16 +44,43 @@ class GatewaySecurityTests {
 
 	@BeforeEach
 	void answers() {
+		userService.forget("/token");
 		userService.respond("/user/me", 200, "{\"username\":\"amina\"}");
 		userService.respond("/auth/sign-in", 200, "{\"accessToken\":\"abc\"}");
 	}
 
 	@Test
-	void aSignedInUserReachesTheServiceWithTheirToken() {
-		String token = userService.tokenFor(7, "amina", "USER");
+	void aServiceGetsATokenForTheSameUserThatWorksNowhereElse() {
+		callWith(userService.tokenFor(7, "amina", "USER")).expectStatus().isOk().expectBody().jsonPath("$.username")
+				.isEqualTo("amina");
 
-		callWith(token).expectStatus().isOk().expectBody().jsonPath("$.username").isEqualTo("amina");
-		assertThat(userService.authorizationReceivedAt("/user/me")).isEqualTo("Bearer " + token);
+		JWTClaimsSet token = userService.tokenReceivedAt("/user/me");
+		assertThat(token.getSubject()).isEqualTo("7");
+		assertThat(token.getAudience()).as("where the token works").containsExactly("user-service");
+	}
+
+	@Test
+	void anAddressOutsideTheKitGetsNoToken() {
+		userService.respond("/outside", 200, "{}");
+
+		client.get().uri("/outside").headers(headers -> headers.setBearerAuth(userService.tokenFor(7, "amina", "USER")))
+				.exchange().expectStatus().isOk();
+
+		assertThat(userService.authorizationReceivedAt("/outside")).isEmpty();
+	}
+
+	@Test
+	void aTokenThatTheUserServiceNoLongerAcceptsIsRefused() {
+		userService.respond("/token", 400, "{\"error\":\"invalid_grant\"}");
+
+		problem(callWith(userService.tokenFor(7, "amina", "USER")), 401);
+	}
+
+	@Test
+	void whenNoTokenCanBeMadeTheGatewaySaysTheServiceIsNotAvailable() {
+		userService.respond("/token", 500, "{}");
+
+		problem(callWith(userService.tokenFor(7, "amina", "USER")), 503);
 	}
 
 	@Test
@@ -51,6 +94,7 @@ class GatewaySecurityTests {
 		callWith(userService.expiredToken()).expectStatus().isUnauthorized();
 		callWith(userService.tokenFromAnotherIssuer()).expectStatus().isUnauthorized();
 		callWith(userService.tokenSignedWithAnotherKey()).expectStatus().isUnauthorized();
+		callWith(userService.tokenForAnotherService()).expectStatus().isUnauthorized();
 	}
 
 	@Test

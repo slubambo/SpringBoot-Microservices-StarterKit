@@ -58,6 +58,9 @@ check "a request without a token is refused" 401 "$GATEWAY/user/me"
 check "a made-up token is refused" 401 "$GATEWAY/user/me" -H "Authorization: Bearer nonsense"
 check "the user sees their own details" 200 "$GATEWAY/user/me" -H "Authorization: Bearer $TOKEN"
 
+check "the user's token only works at the gateway" 401 "http://localhost:${USER_SERVICE_PORT:-18000}/user/me" \
+  -H "Authorization: Bearer $TOKEN"
+
 # SERVICE_PATHS can list more services made with new-service.sh, for example "template orders"
 for path in ${SERVICE_PATHS:-template}; do
   check "$path: the user can create a note" 201 -X POST "$GATEWAY/$path/notes" -H "$JSON" \

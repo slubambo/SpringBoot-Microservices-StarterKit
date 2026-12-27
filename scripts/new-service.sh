@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates a new service from template-service and connects it to everything:
-# the Maven build, the gateway, the API docs, Docker Compose and the database.
+# the Maven build, the gateway, the API docs, Docker Compose, the database and the token exchange.
 #
 #   ./scripts/new-service.sh orders 8200
 #
@@ -64,7 +64,7 @@ repeat_for_new_service() {
     if [[ "$line" =~ ^\ *(-\ (id|name):\ (docs-)?)?template-service:?$ ]]; then
       depth="${#indent}"
       block="$line"$'\n'
-    elif [[ "$line" =~ \<module\>template-service|^\ *TEMPLATE_SERVICE_(PORT|DB_PASSWORD)[=:] ]]; then
+    elif [[ "$line" =~ \<module\>template-service|^\ *TEMPLATE_SERVICE_(PORT|DB_PASSWORD|SECRET)[=:] ]]; then
       printf '%s\n' "$line" | rename
     fi
   done
@@ -79,7 +79,7 @@ while IFS= read -r file; do
 done < <(find template-service/pom.xml template-service/src -type f -not -name '.*')
 
 # 2. Connect it
-for file in pom.xml docker-compose.yml .env.example api-gateway/src/main/resources/application.yml; do
+for file in pom.xml docker-compose.yml .env.example {api-gateway,user-service}/src/main/resources/application.yml; do
   rewrite "$file" repeat_for_new_service
 done
 rewrite docker-compose.yml sed -E "s/^( +SERVICE_DATABASES: .*)$/\1 $SNAKE/"

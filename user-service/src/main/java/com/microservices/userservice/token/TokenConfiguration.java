@@ -17,13 +17,16 @@ import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.converter.RsaKeyConverters;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtAudienceValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
@@ -56,9 +59,11 @@ class TokenConfiguration {
 
 	/** Other services fetch the public key over HTTP. This service already has it. */
 	@Bean
-	JwtDecoder jwtDecoder(RSAKey signingKey, TokenSettings settings) throws JOSEException {
+	JwtDecoder jwtDecoder(RSAKey signingKey, TokenSettings settings,
+			@Value("${spring.application.name}") String thisService) throws JOSEException {
 		NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(signingKey.toRSAPublicKey()).build();
-		decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(settings.issuer()));
+		decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(new JwtIssuerValidator(settings.issuer()),
+				new JwtAudienceValidator(thisService)));
 		return decoder;
 	}
 

@@ -44,6 +44,12 @@ eureka:
   instance:
     lease-renewal-interval-in-seconds: 5
 
+app:
+  security:
+    # To call another service, this service needs a token that works there, see docs/security.md
+    token-uri: ${TOKEN_URI:http://localhost:8000/token}
+    service-secret: ${SERVICE_SECRET:template-service-dev-only}
+
 logging:
   level:
     # At the info level, this writes the address of the naming server with the password in it

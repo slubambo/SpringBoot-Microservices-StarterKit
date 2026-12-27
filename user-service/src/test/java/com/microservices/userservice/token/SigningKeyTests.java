@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,7 +28,8 @@ class SigningKeyTests {
 
 	private final ApplicationContextRunner service = new ApplicationContextRunner()
 			.withUserConfiguration(TokenConfiguration.class, Settings.class)
-			.withPropertyValues("app.token.issuer=" + ISSUER, "app.token.lifetime=1h");
+			.withPropertyValues("app.token.issuer=" + ISSUER, "app.token.lifetime=1h",
+					"spring.application.name=user-service");
 
 	@Test
 	void withAPermanentKeyTokensSurviveARestart(@TempDir Path folder) throws Exception {
@@ -51,7 +53,7 @@ class SigningKeyTests {
 	private static String tokenFrom(ApplicationContextRunner service) {
 		String[] token = new String[1];
 		service.run(running -> token[0] = running.getBean(JwtEncoder.class)
-				.encode(JwtEncoderParameters.from(JwtClaimsSet.builder().issuer(ISSUER).subject("7").build()))
+				.encode(JwtEncoderParameters.from(JwtClaimsSet.builder().issuer(ISSUER).subject("7").audience(List.of("user-service")).build()))
 				.getTokenValue());
 		return token[0];
 	}

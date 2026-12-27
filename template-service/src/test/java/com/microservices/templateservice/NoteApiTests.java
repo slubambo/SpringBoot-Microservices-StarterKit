@@ -4,6 +4,7 @@ import java.util.Map;
 
 import com.microservices.test.FakeUserService;
 import com.microservices.test.TestDatabase;
+import com.nimbusds.jwt.JWTClaimsSet;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,7 +63,14 @@ class NoteApiTests {
 	void theAuthorIsLookedUpOnBehalfOfTheCaller() {
 		send(client, HttpMethod.GET, create(amina, "Relay"), amina, null).expectStatus().isOk();
 
-		assertThat(userService.authorizationReceivedAt("/user/7")).isEqualTo("Bearer " + amina);
+		JWTClaimsSet token = userService.tokenReceivedAt("/user/7");
+		assertThat(token.getSubject()).isEqualTo("7");
+		assertThat(token.getAudience()).as("where the token works").containsExactly("user-service");
+	}
+
+	@Test
+	void aTokenThatIsMeantForAnotherServiceIsRefused() {
+		send(client, HttpMethod.GET, NOTES, userService.tokenForAnotherService(), null).expectStatus().isUnauthorized();
 	}
 
 	@Test

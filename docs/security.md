@@ -4,11 +4,37 @@
 
 1. A user signs in at `POST /auth/sign-in` and gets an access token, signed by the user service with its private key.
 2. The client sends the token with each request: `Authorization: Bearer <token>`.
-3. The gateway checks the signature, issuer and expiry. It gets the public key from `/.well-known/jwks.json` on the user service.
-4. The service checks the token again, reads the user id and roles from it, and applies its own rules.
-5. When a service calls another service through an `@HttpExchange` interface, the caller's token goes along. It is not sent to addresses outside the kit.
+3. The gateway checks the signature, issuer, expiry and that the token is meant for the gateway. It gets the public key from `/.well-known/jwks.json` on the user service.
+4. The gateway swaps the token for one that only works at the service the request goes to.
+5. The service checks that token in the same way, reads the user id and roles from it, and applies its own rules.
+6. When the service calls another service through an `@HttpExchange` interface, it first swaps the token for one that works there. Nothing is sent to addresses outside the kit.
 
-Services get steps 4 and 5 from the `service-common` module.
+Services get steps 5 and 6 from the `service-common` module.
+
+## Each token works in one place
+
+A token names the service it is meant for, and every other service refuses it. So a token that leaks from one service, for example through a log file, is of no use anywhere else.
+
+The gateway and the services swap tokens at `POST /token` on the user service, which clients cannot reach. The user service checks three things:
+
+- the secret of the service that asks, such as `TEMPLATE_SERVICE_SECRET` in `.env`
+- that the token it wants to swap was meant for that service
+- that the service may call the other one, according to `app.token.services` in the user service's `application.yml`
+
+**To let a service call another one**, add the other service's name to its `may-call` list there:
+
+```yaml
+app:
+  token:
+    services:
+      orders-service:
+        secret: ${ORDERS_SERVICE_SECRET:orders-service-dev-only}
+        may-call: user-service, template-service
+```
+
+The gateway and the services keep a swapped token for up to 15 minutes, so most requests do not wait for the user service.
+
+Because the token from signing in only works at the gateway, send your requests to the gateway during development too, not to the port of a service. [Decision 4](adr/0004-each-token-works-at-one-service.md) explains why it works this way.
 
 ## Protecting an endpoint
 
@@ -56,7 +82,7 @@ chmod 644 secrets/jwt.pem   # the container runs as another user and must be abl
 echo 'JWT_PRIVATE_KEY_LOCATION=file:/run/secrets/jwt.pem' >> .env
 ```
 
-**Change the passwords** in `.env`, with a different one for each service, before the database volume is created. This makes one that is safe to use everywhere, including `NAMING_SERVER_PASSWORD`, which cannot contain characters such as `/` and `@`:
+**Change the passwords and secrets** in `.env`, with a different one for each service, before the database volume is created. This makes one that is safe to use everywhere, including the secrets of the services and `NAMING_SERVER_PASSWORD`, which cannot contain characters such as `/` and `@`:
 
 ```bash
 openssl rand -hex 24

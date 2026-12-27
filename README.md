@@ -46,15 +46,15 @@ flowchart LR
     client([Client]) --> gateway[api-gateway]
     gateway --> users[user-service]
     gateway --> template[template-service]
-    template -->|caller's token| users
+    template -->|for the caller| users
     users --> usersdb[(user_service)]
     template --> templatedb[(template_service)]
 ```
 
 1. A client signs in through the gateway and gets a token, signed by `user-service`.
-2. It sends the token with every request. The gateway refuses requests without a valid one.
-3. The service behind the gateway checks the token again and applies its own rules.
-4. Services find each other through `naming-server`, and pass the caller's token along when they call each other.
+2. It sends the token with every request. The gateway refuses requests without a valid one, and swaps it for a token that only works at the service the request is for.
+3. The service behind the gateway checks that token and applies its own rules.
+4. Services find each other through `naming-server`. When one calls another, it swaps the token too, so the next service knows who the caller is.
 
 | Folder | What it is |
 | --- | --- |
@@ -134,7 +134,7 @@ DOCKERHUB_USERNAME=your-name IMAGE_TAG=latest ./scripts/build-and-push-images.sh
 - [Security](docs/security.md): how requests are checked, and how to protect an endpoint
 - [Traces, metrics and logs](docs/observability.md)
 - [Glossary](GLOSSARY.md): the words this project uses
-- [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, and why Valkey is optional
+- [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, why each token works at one service, and why Valkey is optional
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
 

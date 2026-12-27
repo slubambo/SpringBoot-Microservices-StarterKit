@@ -35,12 +35,21 @@ eureka:
 
 app:
   security:
-    public-paths: /auth/**, /.well-known/jwks.json
+    public-paths: /auth/**, /.well-known/jwks.json, /token # /token checks the secret of the service that asks
   token:
     issuer: ${JWT_ISSUER:https://starter-kit.example}
     lifetime: ${JWT_LIFETIME:1h}
+    service-token-lifetime: 15m
     # Set this in production, see docs/security.md
     private-key-location: ${JWT_PRIVATE_KEY_LOCATION:}
+    # Who may swap a caller's token for one that works at another service, and at which services
+    services:
+      api-gateway:
+        secret: ${API_GATEWAY_SECRET:api-gateway-dev-only}
+        may-call: "*"
+      template-service:
+        secret: ${TEMPLATE_SERVICE_SECRET:template-service-dev-only}
+        may-call: user-service
   # Creates the first administrator. Leave empty to create none.
   admin:
     username: ${ADMIN_USERNAME:}
