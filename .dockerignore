@@ -4,6 +4,7 @@
 .idea
 .vscode
 .env
+.env.*
 *.md
 docs
 scripts
