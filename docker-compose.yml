@@ -64,6 +64,8 @@ services:
       JWT_ISSUER: ${JWT_ISSUER:-https://starter-kit.example}
       JWT_LIFETIME: ${JWT_LIFETIME:-1h}
       JWT_PRIVATE_KEY_LOCATION: ${JWT_PRIVATE_KEY_LOCATION:-}
+      API_GATEWAY_SECRET: ${API_GATEWAY_SECRET:-api-gateway-dev-only}
+      TEMPLATE_SERVICE_SECRET: ${TEMPLATE_SERVICE_SECRET:-template-service-dev-only}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
@@ -95,6 +97,8 @@ services:
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://services:${NAMING_SERVER_PASSWORD:-naming-server-dev-only}@naming-server:8761/eureka
       JWKS_URI: http://user-service:8000/.well-known/jwks.json
+      TOKEN_URI: http://user-service:8000/token
+      SERVICE_SECRET: ${TEMPLATE_SERVICE_SECRET:-template-service-dev-only}
       JWT_ISSUER: ${JWT_ISSUER:-https://starter-kit.example}
     ports:
       - "127.0.0.1:${TEMPLATE_SERVICE_PORT:-18100}:8100"
@@ -125,6 +129,8 @@ services:
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://services:${NAMING_SERVER_PASSWORD:-naming-server-dev-only}@naming-server:8761/eureka
       JWKS_URI: http://user-service:8000/.well-known/jwks.json
+      TOKEN_URI: http://user-service:8000/token
+      SERVICE_SECRET: ${API_GATEWAY_SECRET:-api-gateway-dev-only}
       JWT_ISSUER: ${JWT_ISSUER:-https://starter-kit.example}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
     ports:

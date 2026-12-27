@@ -45,6 +45,7 @@ spring:
         jwt:
           jwk-set-uri: ${JWKS_URI:http://localhost:8000/.well-known/jwks.json}
           issuer-uri: ${JWT_ISSUER:https://starter-kit.example}
+          audiences: ${spring.application.name} # A token made for a service does not work here
 
 server:
   port: ${SERVER_PORT:8765}
@@ -85,6 +86,9 @@ app:
     attempts-per-minute: ${SIGN_IN_ATTEMPTS_PER_MINUTE:10}
     trusted-proxies: ${TRUSTED_PROXIES:0}
   security:
+    # The gateway swaps the client's token for one that works at a single service, see docs/security.md
+    token-uri: ${TOKEN_URI:http://localhost:8000/token}
+    service-secret: ${SERVICE_SECRET:api-gateway-dev-only}
     public-paths: /auth/**, /.well-known/jwks.json, /actuator/health/**, /docs/**, /swagger-ui.html, /swagger-ui/**, /webjars/**, /v3/api-docs/swagger-config
   cors:
     # Web apps that may call the gateway from a browser, separated by commas

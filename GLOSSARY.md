@@ -45,8 +45,16 @@ What a **User** may do: `USER` or `ADMIN`.
 _Avoid_: User type, permission, authority
 
 **Access token**:
-Signed proof of who the **Caller** is and which **Roles** they have, valid for a limited time.
+Signed proof of who the **Caller** is and which **Roles** they have, valid for a limited time and in one place: at the **Gateway**, or at one **Service**.
 _Avoid_: Session, API key
+
+**Token exchange**:
+Swapping an **Access token** for one that works at another **Service**, for the same **Caller**.
+_Avoid_: Token relay, impersonation
+
+**Service secret**:
+How the **Gateway** or a **Service** proves which one it is during a **Token exchange**.
+_Avoid_: API key, client password
 
 **Caller**:
 The **User** on whose behalf a request is made, also when one **Service** calls another.

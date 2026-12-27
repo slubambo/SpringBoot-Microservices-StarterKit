@@ -8,8 +8,9 @@
 
 ### Changed
 
+- Each access token works in one place. The token from signing in works at the gateway, which swaps it for one that only the right service accepts. Requests that go straight to the port of a service, around the gateway, are therefore refused. **If you made your own services with 2.0.0**, [add them to the token exchange](docs/security.md#each-token-works-in-one-place): each needs an entry in `app.token.services` of the user service, and the settings `TOKEN_URI` and `SERVICE_SECRET` as `template-service` has them.
 - Services call each other with Spring's own HTTP service clients instead of OpenFeign, which no longer gets new features. Services that you made with 2.0.0 and that use a `@FeignClient` need to change it: `UserServiceClient` in `template-service` shows how, together with the `spring.http.clients` timeouts in its `application.yml`.
-- A caller's token is only sent to services of the kit, never to an address outside it.
+- Nothing that identifies the caller is sent to addresses outside the kit.
 
 ## 2.0.0
 

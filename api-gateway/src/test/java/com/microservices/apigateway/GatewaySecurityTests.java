@@ -1,6 +1,7 @@
 package com.microservices.apigateway;
 
 import com.microservices.test.FakeUserService;
+import com.nimbusds.jwt.JWTClaimsSet;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,16 +29,33 @@ class GatewaySecurityTests {
 
 	@BeforeEach
 	void answers() {
+		userService.forget("/token");
 		userService.respond("/user/me", 200, "{\"username\":\"amina\"}");
 		userService.respond("/auth/sign-in", 200, "{\"accessToken\":\"abc\"}");
 	}
 
 	@Test
-	void aSignedInUserReachesTheServiceWithTheirToken() {
-		String token = userService.tokenFor(7, "amina", "USER");
+	void aServiceGetsATokenForTheSameUserThatWorksNowhereElse() {
+		callWith(userService.tokenFor(7, "amina", "USER")).expectStatus().isOk().expectBody().jsonPath("$.username")
+				.isEqualTo("amina");
 
-		callWith(token).expectStatus().isOk().expectBody().jsonPath("$.username").isEqualTo("amina");
-		assertThat(userService.authorizationReceivedAt("/user/me")).isEqualTo("Bearer " + token);
+		JWTClaimsSet token = userService.tokenReceivedAt("/user/me");
+		assertThat(token.getSubject()).isEqualTo("7");
+		assertThat(token.getAudience()).as("where the token works").containsExactly("user-service");
+	}
+
+	@Test
+	void aTokenThatTheUserServiceNoLongerAcceptsIsRefused() {
+		userService.respond("/token", 400, "{\"error\":\"invalid_grant\"}");
+
+		problem(callWith(userService.tokenFor(7, "amina", "USER")), 401);
+	}
+
+	@Test
+	void whenNoTokenCanBeMadeTheGatewaySaysTheServiceIsNotAvailable() {
+		userService.respond("/token", 500, "{}");
+
+		problem(callWith(userService.tokenFor(7, "amina", "USER")), 503);
 	}
 
 	@Test
@@ -51,6 +69,7 @@ class GatewaySecurityTests {
 		callWith(userService.expiredToken()).expectStatus().isUnauthorized();
 		callWith(userService.tokenFromAnotherIssuer()).expectStatus().isUnauthorized();
 		callWith(userService.tokenSignedWithAnotherKey()).expectStatus().isUnauthorized();
+		callWith(userService.tokenForAnotherService()).expectStatus().isUnauthorized();
 	}
 
 	@Test

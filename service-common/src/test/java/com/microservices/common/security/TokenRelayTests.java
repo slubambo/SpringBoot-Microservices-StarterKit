@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.http.client.autoconfigure.service.HttpServiceClientPropertiesAutoConfiguration;
+import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
 import org.springframework.boot.restclient.autoconfigure.service.HttpServiceClientAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
@@ -59,7 +60,8 @@ class TokenRelayTests {
 	@Test
 	void anAddressOutsideTheKitNeverGetsTheCallersToken() {
 		new ApplicationContextRunner().withUserConfiguration(Clients.class)
-				.withPropertyValues("spring.http.serviceclient.payment-provider.base-url=http://localhost:"
+				.withPropertyValues("spring.application.name=orders-service", "app.security.service-secret=secret",
+						"app.security.token-uri=http://localhost:1/token", "spring.http.serviceclient.payment-provider.base-url=http://localhost:"
 						+ outsideTheKit.getAddress().getPort())
 				.run(service -> service.getBean(PaymentProvider.class).pay());
 
@@ -69,7 +71,7 @@ class TokenRelayTests {
 	@Configuration(proxyBeanMethods = false)
 	@ImportHttpServices(group = "payment-provider", types = PaymentProvider.class)
 	@ImportAutoConfiguration({ HttpServiceClientPropertiesAutoConfiguration.class, HttpServiceClientAutoConfiguration.class,
-			TokenRelayAutoConfiguration.class })
+			RestClientAutoConfiguration.class, TokenRelayAutoConfiguration.class })
 	static class Clients {
 	}
 

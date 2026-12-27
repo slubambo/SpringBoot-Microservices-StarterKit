@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microservices.test.TestDatabase;
 
 import org.junit.jupiter.api.Test;
@@ -16,8 +17,11 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 import static com.microservices.test.Requests.send;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -139,6 +143,44 @@ class AccountApiTests {
 	}
 
 	@Test
+	void theTokenFromSigningInOnlyWorksAtTheGateway() {
+		String token = signedIn(newUser()).accessToken();
+
+		get("/user/me", token).expectStatus().isUnauthorized();
+		exchange(client, token, "template-service").expectStatus().isOk();
+	}
+
+	@Test
+	void aTokenForOneServiceIsOfNoUseAtAnother() {
+		String user = newUser();
+		String forTemplate = exchanged(exchange(client, signedIn(user).accessToken(), "template-service"));
+
+		get("/user/me", forTemplate).expectStatus().isUnauthorized();
+		// Whoever has a leaked token cannot exchange it either: not without a secret, and not as another service
+		refusal(exchange(client, "template-service", "a-guess", forTemplate, "user-service"), 401, "invalid_client");
+		refusal(exchange(client, "nobody", "", forTemplate, "user-service"), 401, "invalid_client");
+		refusal(exchange(client, forTemplate, "user-service"), 400, "invalid_grant");
+	}
+
+	@Test
+	void aServiceCanCallOnBehalfOfItsCallerButOnlyWhereItMay() {
+		String user = newUser();
+		String forTemplate = exchanged(exchange(client, signedIn(user).accessToken(), "template-service"));
+
+		String forUserService = exchanged(
+				exchange(client, "template-service", "template-service-dev-only", forTemplate, "user-service"));
+		get("/user/me", forUserService).expectStatus().isOk().expectBody().jsonPath("$.username").isEqualTo(user);
+
+		refusal(exchange(client, "template-service", "template-service-dev-only", forTemplate, "orders-service"), 400,
+				"invalid_target");
+	}
+
+	@Test
+	void onlyAValidTokenCanBeExchanged() {
+		refusal(exchange(client, "not-a-token", "user-service"), 400, "invalid_grant");
+	}
+
+	@Test
 	void onlyThePublicKeyIsPublished() {
 		client.get().uri("/.well-known/jwks.json").exchange().expectStatus().isOk().expectBody()
 				.jsonPath("$.keys[0].kty").isEqualTo("RSA")
@@ -161,8 +203,28 @@ class AccountApiTests {
 				Map.of("usernameOrEmail", usernameOrEmail, "password", password));
 	}
 
+	/** A token that works at this service. The gateway gets one like this for every request it sends here. */
 	private String tokenOf(String username) {
-		return signedIn(username).accessToken();
+		return exchanged(exchange(client, signedIn(username).accessToken(), "user-service"));
+	}
+
+	/** Asks for a token the way the gateway does. */
+	private static ResponseSpec exchange(RestTestClient client, String token, String service) {
+		return exchange(client, "api-gateway", "api-gateway-dev-only", token, service);
+	}
+
+	private static ResponseSpec exchange(RestTestClient client, String askingService, String secret, String token,
+			String service) {
+		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+		form.add("grant_type", "urn:ietf:params:oauth:grant-type:token-exchange");
+		form.add("client_id", askingService);
+		form.add("client_secret", secret);
+		form.add("subject_token", token);
+		form.add("audience", service);
+		return client.post().uri("/token").contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).exchange();
+	}
+
+	record Exchanged(@JsonProperty("access_token") String value, @JsonProperty("expires_in") long seconds) {
 	}
 
 	private Long idOf(String username) {
@@ -175,6 +237,15 @@ class AccountApiTests {
 
 	private ResponseSpec get(String uri, String token) {
 		return send(client, HttpMethod.GET, uri, token, null);
+	}
+
+	private static String exchanged(ResponseSpec response) {
+		return response.expectStatus().isOk().expectBody(Exchanged.class).returnResult().getResponseBody().value();
+	}
+
+	private static void refusal(ResponseSpec response, int status, String error) {
+		response.expectStatus().isEqualTo(status).expectBody().jsonPath("$.error").isEqualTo(error)
+				.jsonPath("$.access_token").doesNotExist();
 	}
 
 	private static String body(ResponseSpec response) {
