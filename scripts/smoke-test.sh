@@ -44,6 +44,7 @@ for _ in $(seq 1 30); do
 done
 
 check "gateway is healthy" 200 "$GATEWAY/actuator/health"
+check "the naming server needs a password" 401 "http://localhost:${NAMING_SERVER_PORT:-18761}/eureka/apps"
 check "sign-up rejects invalid input" 400 -X POST "$GATEWAY/auth/sign-up" -H "$JSON" -d '{"username":"x"}'
 check "sign-up creates an account" 201 -X POST "$GATEWAY/auth/sign-up" -H "$JSON" \
   -d "{\"name\":\"Smoke Test\",\"username\":\"$NAME\",\"email\":\"$NAME@example.com\",\"password\":\"smoke-test-1\"}"

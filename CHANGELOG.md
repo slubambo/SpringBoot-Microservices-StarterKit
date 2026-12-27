@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- The naming server asks for a password, `NAMING_SERVER_PASSWORD`. **If you made your own services with 2.0.0**, copy the new `EUREKA_DEFAULT_ZONE` line from `template-service` in `docker-compose.yml` to each of them, and the new `defaultZone` line in its `application.yml`. Without it they cannot register.
+
 ## 2.0.0
 
 Runs on Spring Boot 4.2, Spring Cloud 2026.0 and Java 25. This version is not compatible with 1.x. See [Upgrading from 1.x](docs/upgrading-from-1.x.md).
