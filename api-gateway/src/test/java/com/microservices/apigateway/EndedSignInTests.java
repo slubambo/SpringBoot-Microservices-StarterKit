@@ -16,6 +16,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.test.web.reactive.server.WebTestClient.ResponseSpec;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 /** What happens to someone who is signed in when that ends, or when the user service goes away. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
@@ -49,6 +51,28 @@ class EndedSignInTests {
 
 		client.post().uri("/auth/sign-out").headers(headers -> headers.setBearerAuth(token)).exchange().expectStatus()
 				.isNoContent();
+
+		me().expectStatus().isUnauthorized();
+	}
+
+	@Test
+	void someoneWhoseTokenHasExpiredCanSignInAgainWhileStillSendingIt() {
+		userService.respond("/auth/sign-in", 200, "{}");
+
+		client.post().uri("/auth/sign-in").headers(headers -> headers.setBearerAuth(userService.expiredToken()))
+				.exchange().expectStatus().isOk();
+
+		assertThat(userService.authorizationReceivedAt("/auth/sign-in")).isEmpty();
+	}
+
+	@Test
+	void aTokenThatIsAboutToExpireIsNotKeptLonger() throws InterruptedException {
+		userService.respond("/token", 200, "{\"access_token\":\"short\",\"expires_in\":1}");
+		token = userService.tokenFor(System.nanoTime(), "amina", "USER");
+		me().expectStatus().isOk();
+
+		theUserServiceRefuses();
+		Thread.sleep(1100);
 
 		me().expectStatus().isUnauthorized();
 	}

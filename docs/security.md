@@ -44,7 +44,7 @@ An administrator can suspend a user with `PUT /user/{id}/status`, which ends all
 
 The gateway checks every minute whether someone is still signed in, and with which roles. So these changes take effect within a minute. Signing out works at once at the copy of the gateway that handled it. To check more or less often, change `app.security.check-sign-in-every` in the gateway's `application.yml`.
 
-If the user service is away, people who used a service in the last 15 minutes can go on using it for about that long. [Decision 5](adr/0005-the-gateway-checks-sign-ins.md) explains why it works this way.
+If the user service is away, people who used a service in the last 15 minutes can go on using it until their last token for that service expires, which is at most 15 minutes. That includes someone who was suspended just before the user service went away. [Decision 5](adr/0005-the-gateway-checks-sign-ins.md) explains why it works this way.
 
 ## Protecting an endpoint
 
