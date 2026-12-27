@@ -44,6 +44,11 @@ eureka:
   instance:
     lease-renewal-interval-in-seconds: 5
 
+logging:
+  level:
+    # At the info level, this writes the address of the naming server with the password in it
+    com.netflix.discovery.shared.transport.decorator.RedirectingEurekaHttpClient: warn
+
 # Traces, metrics and logs are only sent when the "observability" profile is on
 management:
   otlp:
