@@ -218,6 +218,9 @@ VERSION="$(sed -n '/<artifactId>starter-kit</{n;s/.*<version>\(.*\)<.*/\1/p;}' p
 drop_files CHANGELOG.md CONTRIBUTING.md docs/upgrading-from-*.md .github/ISSUE_TEMPLATE .github/LABELS.md \
   .github/pull_request_template.md
 drop_block .github/workflows/ci.yml "^  setup:"
+drop_section README.md "## See it work"
+drop_section README.md "## How it compares"
+drop_files docs/images
 drop_section README.md "## Start your own project"
 drop_section README.md "## Older versions"
 drop_lines README.md "^\[!\[|^Coming from an older|^git clone|^cd SpringBoot|CHANGELOG\.md|CONTRIBUTING\.md"
