@@ -40,6 +40,12 @@ If Valkey is down, people can still sign in, without the limit.
 
 **Behind a load balancer or proxy**, all requests seem to come from the proxy, so everyone would share one limit. Set `TRUSTED_PROXIES` in `.env` to the number of proxies in front of the gateway, usually `1`, to use the address that your proxy saw. Only do this if clients cannot reach the gateway directly, because they could otherwise claim any address they like.
 
+## The naming server
+
+The gateway sends each request to whichever program is registered under a service's name. So a program can only register, or read the list of services, with the password in `NAMING_SERVER_PASSWORD`. Docker Compose passes it to the gateway and to every service, including those made with `new-service.sh`.
+
+To open the dashboard at <http://localhost:18761>, sign in as `services` with that password. The health check needs no password.
+
 ## Before you go to production
 
 **Use a permanent signing key.** Without one, the user service makes a new key at every start: everyone has to sign in again, and you cannot run two copies of it.
@@ -50,7 +56,11 @@ chmod 644 secrets/jwt.pem   # the container runs as another user and must be abl
 echo 'JWT_PRIVATE_KEY_LOCATION=file:/run/secrets/jwt.pem' >> .env
 ```
 
-**Change the passwords** in `.env`, with a different one for each service, before the database volume is created.
+**Change the passwords** in `.env`, with a different one for each service, before the database volume is created. This makes one that is safe to use everywhere, including `NAMING_SERVER_PASSWORD`, which cannot contain characters such as `/` and `@`:
+
+```bash
+openssl rand -hex 24
+```
 
 **Set `CORS_ALLOWED_ORIGINS`** to the address of your web app.
 
@@ -58,6 +68,6 @@ echo 'JWT_PRIVATE_KEY_LOCATION=file:/run/secrets/jwt.pem' >> .env
 
 **Set `EUREKA_SELF_PRESERVATION=true`**, so that a network fault does not make the naming server forget your services.
 
-**Put HTTPS in front of the gateway**, and do not publish the ports of the services behind it. This matters most for the naming server. It has no sign-in, and a program that registers there as `user-service` would receive people's passwords.
+**Put HTTPS in front of the gateway**, and do not publish the ports of the services behind it. This matters most for the naming server. A program that registers there as `user-service` would receive people's passwords.
 
 **Know the limits.** A token works until it expires, one hour by default, even if the user is suspended in the meantime. Lower `JWT_LIFETIME` if that is too long for you.

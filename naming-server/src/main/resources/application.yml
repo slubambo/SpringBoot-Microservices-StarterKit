@@ -1,6 +1,11 @@
 spring:
   application:
     name: naming-server
+  security:
+    user:
+      # The gateway and the services use this login, which is part of their EUREKA_DEFAULT_ZONE
+      name: services
+      password: ${NAMING_SERVER_PASSWORD:naming-server-dev-only}
 
 server:
   port: ${SERVER_PORT:8761}
