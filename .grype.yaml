@@ -1,0 +1,8 @@
+# Settings for scripts/scan-images.sh
+fail-on-severity: high
+only-fixed: true # There is nothing to do about the others yet
+
+# Vulnerabilities to accept for now. Say why, and remove them when they are fixed. For example:
+#   - vulnerability: CVE-2026-12345
+#     reason: Only affects Windows
+ignore: []

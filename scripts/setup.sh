@@ -140,6 +140,7 @@ if without events; then
   drop_range user-service/$JAVA/userservice/account/AccountService.java "private final ApplicationEventPublisher" ";|^$"
   drop_lines user-service/$JAVA/userservice/account/AccountService.java "ApplicationEventPublisher|UserSignedUp|this\.events"
   drop_dependency service-test/pom.xml testcontainers-kafka
+  for library in snappy-java lz4-java; do drop_dependency pom.xml $library; done
   for service in user-service template-service; do
     drop_dependency $service/pom.xml spring-boot-starter-kafka
     drop_block $service/$RESOURCES/application.yml "^  kafka:"
@@ -224,6 +225,8 @@ change README.md awk -v name="$NAME" 'NR == 1 { print "# " name; next } /^A work
 
 # --- 3. Your names
 
+change docs/security.md sed "s#slubambo/SpringBoot-Microservices-StarterKit#your-name/your-repository#"
+
 find . -type f -not -path './.git/*' -not -path '*/target/*' -not -path './secrets/*' -not -name '.env' -not -name LICENSE |
   xargs grep -lIE 'com[./]microservices|starter-kit|starterkit|springboot-ms|slubambo|Microservices Starter Kit' |
   while IFS= read -r file; do
@@ -240,6 +243,7 @@ for pom in pom.xml */pom.xml; do
 done
 change README.md sed "s#^ORIGIN\$#Made with version $VERSION of the [Spring Boot Microservices Starter Kit](https://github.com/slubambo/SpringBoot-Microservices-StarterKit).#"
 change GLOSSARY.md sed "1s/.*/# $NAME/"
+change docs/security.md sed -E "s/library\. This works for images published after [0-9.]+:/library:/"
 
 for folder in */src/main/java */src/test/java; do
   [ -d "$folder/com/microservices" ] || continue
