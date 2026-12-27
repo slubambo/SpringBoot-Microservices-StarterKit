@@ -37,7 +37,7 @@ Then open the API docs at <http://localhost:18765/swagger-ui.html>:
 ./scripts/new-service.sh orders 8200
 ```
 
-This creates `orders-service` on port 8200, with its API at `/orders` on the gateway. It is connected to the build, the gateway, the API docs, Docker Compose and its own database. It starts as a copy of `template-service`, a small notes API with tests, which you then turn into your own feature. The script prints the next steps, and [the template's README](template-service/README.md) shows where to look for what.
+This creates `orders-service` on port 8200, with its API at `/orders` on the gateway. It is connected to the build, the gateway, the API docs, Docker Compose, Kubernetes and its own database. It starts as a copy of `template-service`, a small notes API with tests, which you then turn into your own feature. The script prints the next steps, and [the template's README](template-service/README.md) shows where to look for what.
 
 ## How it fits together
 
@@ -118,6 +118,10 @@ The gateway is then at <http://localhost:8765>. In an IDE, run the `...Applicati
 
 To change the database, add a file to the service's `src/main/resources/db/migration`, named with the next free number, such as `V5__add_due_date.sql`. Flyway applies it at the next start.
 
+## Kubernetes
+
+The kit also runs in Kubernetes, with the same `.env` file: `kubectl apply -k .` starts it. [The guide](docs/kubernetes.md) has the steps, from creating a local cluster to trying it out.
+
 ## Before production
 
 Go through [the security checklist](docs/security.md#before-you-go-to-production). The most important step is to set a permanent signing key.
@@ -137,10 +141,11 @@ DOCKERHUB_USERNAME=your-name IMAGE_TAG=latest ./scripts/build-and-push-images.sh
 
 - [Security](docs/security.md): how requests are checked, and how to protect an endpoint
 - [Traces, metrics and logs](docs/observability.md)
+- [Kubernetes](docs/kubernetes.md)
 - [Events between services](docs/events.md), with Kafka
 - [Settings in one place](docs/config-server.md), with the config server
 - [Glossary](GLOSSARY.md): the words this project uses
-- [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, why each token works at one service, how sign-ins end, how events are sent, and why Valkey is optional
+- [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, why each token works at one service, how sign-ins end, how events are sent, why there is no naming server in Kubernetes, and why Valkey is optional
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
 

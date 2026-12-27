@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Creates a new service from template-service and connects it to everything:
-# the Maven build, the gateway, the API docs, Docker Compose, the database and the token exchange.
+# the Maven build, the gateway, the API docs, Docker Compose, Kubernetes, the database and the
+# token exchange.
 #
 #   ./scripts/new-service.sh orders 8200
 #
@@ -61,10 +62,11 @@ repeat_for_new_service() {
       block=""
     fi
     printf '%s\n' "$line"
-    if [[ "$line" =~ ^\ *(-\ (id|name):\ (docs-)?)?template-service:?$ ]]; then
+    if [[ "$line" =~ ^\ *(-\ (id|name):\ (docs-)?)?template-service:?$ ||
+      "$line" =~ ^\ *-\ name:\ TEMPLATE_SERVICE_(DB_PASSWORD|SECRET)$ ]]; then
       depth="${#indent}"
       block="$line"$'\n'
-    elif [[ "$line" =~ \<module\>template-service|^\ *TEMPLATE_SERVICE_(PORT|DB_PASSWORD|SECRET)[=:] ]]; then
+    elif [[ "$line" =~ \<module\>template-service|^\ *-\ k8s/template-service|^\ *TEMPLATE_SERVICE_(PORT|DB_PASSWORD|SECRET)[=:] ]]; then
       printf '%s\n' "$line" | rename
     fi
   done
@@ -76,13 +78,15 @@ while IFS= read -r file; do
   target="$(printf '%s' "$file" | rename)"
   mkdir -p "$(dirname "$target")"
   rename < "$file" > "$target"
-done < <(find template-service/pom.xml template-service/src -type f -not -name '.*')
+done < <(find template-service/pom.xml template-service/src k8s/template-service.yaml -type f -not -name '.*')
 
 # 2. Connect it
-for file in pom.xml docker-compose.yml .env.example {api-gateway,user-service}/src/main/resources/application.yml; do
+for file in pom.xml docker-compose.yml .env.example {api-gateway,user-service}/src/main/resources/application.yml \
+  kustomization.yaml k8s/{settings.yml,postgres.yaml,user-service.yaml}; do
   rewrite "$file" repeat_for_new_service
 done
 rewrite docker-compose.yml sed -E "s/^( +SERVICE_DATABASES: .*)$/\1 $SNAKE/"
+rewrite k8s/postgres.yaml sed -E "s/^( +value: user_service .*)$/\1 $SNAKE/"
 
 cat <<EOF
 Created $SERVICE. Its API is at /$BASE on the gateway.

@@ -1,0 +1,71 @@
+# One small database server, for trying things out. In production, use a managed database or an
+# operator that takes care of backups and failover, and set DB_HOST in each service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  clusterIP: None
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+spec:
+  serviceName: postgres
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: SERVICE_DATABASES
+              value: user_service template_service
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: env, key: POSTGRES_PASSWORD }
+            - name: USER_SERVICE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: env, key: USER_SERVICE_DB_PASSWORD }
+            - name: TEMPLATE_SERVICE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: env, key: TEMPLATE_SERVICE_DB_PASSWORD }
+          readinessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, postgres]
+            periodSeconds: 3
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+            - name: create-databases
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: create-databases
+          configMap:
+            name: create-databases
+            defaultMode: 0755
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 1Gi

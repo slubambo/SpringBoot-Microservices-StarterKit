@@ -1,0 +1,28 @@
+# Runs the kit in Kubernetes with the same .env file as Docker Compose. See docs/kubernetes.md
+#   kubectl apply -k .
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: starter-kit
+
+resources:
+  - k8s/namespace.yaml
+  - k8s/postgres.yaml
+  - k8s/user-service.yaml
+  - k8s/template-service.yaml
+  - k8s/api-gateway.yaml
+
+# Kubernetes restarts a service by itself when one of these files has changed
+secretGenerator:
+  - name: env # Used for what is missing in .env, as Docker Compose has these defaults too
+    envs: [.env.example]
+  - name: env
+    behavior: merge
+    envs: [.env]
+  - name: signing-key
+    files: [secrets/jwt.pem]
+
+configMapGenerator:
+  - name: kubernetes-settings
+    files: [application.yml=k8s/settings.yml]
+  - name: create-databases
+    files: [docker/postgres/init/create-databases.sh]

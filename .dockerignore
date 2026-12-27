@@ -13,3 +13,5 @@ docker-compose.yml
 Dockerfile
 secrets
 settings
+k8s
+kustomization.yaml
