@@ -6,6 +6,11 @@
 
 - The naming server asks for a password, `NAMING_SERVER_PASSWORD`. **If you made your own services with 2.0.0**, copy the new `EUREKA_DEFAULT_ZONE` line from `template-service` in `docker-compose.yml` to each of them, and the new `defaultZone` line in its `application.yml`. Without it they cannot register.
 
+### Changed
+
+- Services call each other with Spring's own HTTP service clients instead of OpenFeign, which no longer gets new features. Services that you made with 2.0.0 and that use a `@FeignClient` need to change it: `UserServiceClient` in `template-service` shows how, together with the `spring.http.clients` timeouts in its `application.yml`.
+- A caller's token is only sent to services of the kit, never to an address outside it.
+
 ## 2.0.0
 
 Runs on Spring Boot 4.2, Spring Cloud 2026.0 and Java 25. This version is not compatible with 1.x. See [Upgrading from 1.x](docs/upgrading-from-1.x.md).

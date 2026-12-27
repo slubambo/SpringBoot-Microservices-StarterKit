@@ -11,16 +11,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate # Flyway owns the schema, see db/migration
+  http:
+    clients: # How long to wait for other services
+      connect-timeout: 1s
+      read-timeout: 3s
   cloud:
-    openfeign:
-      # Lets a @FeignClient have a fallback for when the other service fails
-      circuitbreaker:
-        enabled: true
-      client:
-        config:
-          default:
-            connect-timeout: 1000
-            read-timeout: 3000
     circuitbreaker:
       resilience4j:
         # Stay on the request thread, which knows who the caller is. The timeouts above limit the wait.
