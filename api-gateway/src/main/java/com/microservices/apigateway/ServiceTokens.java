@@ -1,7 +1,9 @@
 package com.microservices.apigateway;
 
+import java.net.URI;
 import java.time.Duration;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.github.benmanes.caffeine.cache.Cache;
@@ -13,6 +15,8 @@ import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.cloud.gateway.route.Route;
 import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
+import org.springframework.core.Ordered;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
@@ -29,7 +33,7 @@ import org.springframework.web.server.ServerWebExchange;
  * leaks from one service is of no use at another. The user service issues it.
  */
 @Component
-class ServiceTokens implements GlobalFilter {
+class ServiceTokens implements GlobalFilter, Ordered {
 
 	private static final Duration MARGIN = Duration.ofSeconds(10);
 
@@ -67,13 +71,26 @@ class ServiceTokens implements GlobalFilter {
 
 	@Override
 	public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-		Route route = exchange.getRequiredAttribute(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR);
+		URI target = exchange.<Route>getRequiredAttribute(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR).getUri();
+		if (!"lb".equals(target.getScheme())) {
+			// A route with a fixed address leads outside the kit, where nobody may see our users' tokens
+			return chain.filter(withHeaders(exchange, headers -> headers.remove(HttpHeaders.AUTHORIZATION)));
+		}
 		return exchange.getPrincipal().ofType(JwtAuthenticationToken.class)
-				.flatMap(caller -> tokenFor(caller.getToken().getTokenValue(), route.getUri().getHost()))
-				.map(token -> exchange.mutate()
-						.request(request -> request.headers(headers -> headers.setBearerAuth(token))).build())
+				.flatMap(caller -> tokenFor(caller.getToken().getTokenValue(), target.getHost()))
+				.map(token -> withHeaders(exchange, headers -> headers.setBearerAuth(token)))
 				.defaultIfEmpty(exchange) // A public path, called without a token
 				.flatMap(chain::filter);
+	}
+
+	/** Before the filters that send the request to a service. */
+	@Override
+	public int getOrder() {
+		return 0;
+	}
+
+	private static ServerWebExchange withHeaders(ServerWebExchange exchange, Consumer<HttpHeaders> change) {
+		return exchange.mutate().request(request -> request.headers(change)).build();
 	}
 
 	private Mono<String> tokenFor(String clientsToken, String service) {
