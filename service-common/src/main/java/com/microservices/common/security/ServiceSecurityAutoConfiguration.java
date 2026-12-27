@@ -1,5 +1,7 @@
 package com.microservices.common.security;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -26,16 +28,19 @@ public class ServiceSecurityAutoConfiguration {
 
 	@Bean
 	@ConditionalOnMissingBean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, ServiceSecurityProperties properties) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, ServiceSecurityProperties properties, JsonMapper json) throws Exception {
+		SecurityProblems problems = new SecurityProblems(json);
 		return http
 				// Tokens are sent in a header, not a cookie, so there is no session to protect from CSRF
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(requests -> requests
-						.requestMatchers("/actuator/health/**", "/error").permitAll()
+						.requestMatchers("/actuator/health/**", "/error", "/v3/api-docs/**").permitAll()
 						.requestMatchers(properties.publicPaths().toArray(String[]::new)).permitAll()
 						.anyRequest().authenticated())
-				.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()))
+				.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults())
+						.authenticationEntryPoint(problems).accessDeniedHandler(problems))
+				.exceptionHandling(errors -> errors.authenticationEntryPoint(problems).accessDeniedHandler(problems))
 				.build();
 	}
 

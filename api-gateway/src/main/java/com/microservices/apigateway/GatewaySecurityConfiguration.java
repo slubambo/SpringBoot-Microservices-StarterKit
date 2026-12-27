@@ -19,7 +19,7 @@ import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 class GatewaySecurityConfiguration {
 
 	@Bean
-	SecurityWebFilterChain securityFilterChain(ServerHttpSecurity http,
+	SecurityWebFilterChain securityFilterChain(ServerHttpSecurity http, GatewayErrors errors,
 			@Value("${app.security.public-paths}") String[] publicPaths) {
 		return http
 				// Tokens are sent in a header, not a cookie, so there is no session to protect from CSRF
@@ -28,7 +28,8 @@ class GatewaySecurityConfiguration {
 				.authorizeExchange(exchanges -> exchanges
 						.pathMatchers(publicPaths).permitAll()
 						.anyExchange().authenticated())
-				.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()))
+				.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()).authenticationEntryPoint(errors))
+				.exceptionHandling(handling -> handling.authenticationEntryPoint(errors))
 				.build();
 	}
 

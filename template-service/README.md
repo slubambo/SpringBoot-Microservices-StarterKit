@@ -1,16 +1,23 @@
-**Steps for setting up a microservice from this template service**
+# Template service
 
-_Steps:_
+A small notes API that shows how a service in this kit is built. Do not edit it to make your own service. Copy it with one command from the root of the repository:
 
-1. From your IDE, refactor the parent package from com.microservices.templateservice to com.microservices.[the name of your service]
-5. In `application.yml`, change the application name and the database to your set database for the service.
-6. Refactor the name of your main application, change it from TemplateServiceApplication to [Name]ServiceApplication
-7. In the pom file, edit the artifactId and any other prefered changes
+```bash
+./scripts/new-service.sh orders 8200
+```
 
-_Other Notes:_
+That creates `orders-service` on port 8200 and connects it to the build, the gateway, the API docs, Docker Compose and the database.
 
-1. The Template Controller has end-points that connect to the user proxy which communicates to the user service
-2. Set up your models, the Date Audit and UserDateAudit are supported
-3. Authentication in communicating with other services is configured and works well
-4. Settings live in `src/main/resources/application.yml` and can be overridden with environment variables
-   
+## What to look at
+
+| To learn how to | Look at |
+|---|---|
+| Validate input | `NoteRequest` |
+| Record who changed what, and when | `Note`, which extends `UserDateAudit` |
+| Limit access to the owner or to admins | `NoteService` |
+| Return a list in pages | `NoteController.list` |
+| Call another service, and cope when it fails | `UserServiceClient` |
+| Change the database | `src/main/resources/db/migration` |
+| Test all of this over HTTP | `NoteApiTests` |
+
+Security, auditing, error answers and API docs come from the `service-common` module.

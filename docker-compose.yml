@@ -52,6 +52,7 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_PASSWORD: ${SERVICE_DB_PASSWORD:-local-dev-only}
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
       JWT_ISSUER: ${JWT_ISSUER:-https://starter-kit.example}
       JWT_LIFETIME: ${JWT_LIFETIME:-1h}
@@ -81,6 +82,7 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_PASSWORD: ${SERVICE_DB_PASSWORD:-local-dev-only}
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
       JWKS_URI: http://user-service:8000/.well-known/jwks.json
       JWT_ISSUER: ${JWT_ISSUER:-https://starter-kit.example}
@@ -103,6 +105,7 @@ services:
         condition: service_healthy
     environment:
       SERVER_PORT: 8765
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
       JWKS_URI: http://user-service:8000/.well-known/jwks.json
       JWT_ISSUER: ${JWT_ISSUER:-https://starter-kit.example}

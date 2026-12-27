@@ -1,0 +1,150 @@
+package com.microservices.templateservice;
+
+import java.util.Map;
+
+import com.microservices.test.FakeUserService;
+import com.microservices.test.TestDatabase;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@AutoConfigureRestTestClient
+@Import({ TestDatabase.class, FakeUserService.Config.class })
+class NoteApiTests {
+
+	private static final String NOTES = "/template/notes";
+
+	@Autowired
+	private RestTestClient client;
+
+	@Autowired
+	private FakeUserService userService;
+
+	private String amina;
+
+	private String brian;
+
+	private String admin;
+
+	@BeforeEach
+	void people() {
+		amina = userService.tokenFor(7, "amina", "USER");
+		brian = userService.tokenFor(8, "brian", "USER");
+		admin = userService.tokenFor(1, "boss", "USER", "ADMIN");
+		userService.respond("/user/7", 200, "{\"id\":7,\"name\":\"Amina\",\"username\":\"amina\"}");
+	}
+
+	@Test
+	void aNoteRecordsWhoWroteItAndWhen() {
+		String note = create(amina, "Shopping");
+
+		call(HttpMethod.GET, note, amina, null).expectStatus().isOk().expectBody()
+				.jsonPath("$.title").isEqualTo("Shopping")
+				.jsonPath("$.createdBy").isEqualTo(7)
+				.jsonPath("$.createdAt").isNotEmpty()
+				.jsonPath("$.authorName").isEqualTo("Amina");
+	}
+
+	@Test
+	void theAuthorIsLookedUpOnBehalfOfTheCaller() {
+		call(HttpMethod.GET, create(amina, "Relay"), amina, null).expectStatus().isOk();
+
+		assertThat(userService.authorizationReceivedAt("/user/7")).isEqualTo("Bearer " + amina);
+	}
+
+	@Test
+	void aNoteIsStillReadableWhenTheUserServiceFails() {
+		userService.respond("/user/7", 500, "{}");
+
+		call(HttpMethod.GET, create(amina, "Resilient"), amina, null).expectStatus().isOk().expectBody()
+				.jsonPath("$.title").isEqualTo("Resilient")
+				.jsonPath("$.authorName").doesNotExist();
+	}
+
+	@Test
+	void onlyTheAuthorCanChangeANote() {
+		String note = create(amina, "Before");
+		Map<String, String> change = Map.of("title", "After", "body", "changed");
+
+		call(HttpMethod.PUT, note, brian, change).expectStatus().isNotFound();
+		call(HttpMethod.PUT, note, admin, change).expectStatus().isForbidden();
+		call(HttpMethod.PUT, note, amina, change).expectStatus().isOk().expectBody()
+				.jsonPath("$.title").isEqualTo("After")
+				.jsonPath("$.updatedBy").isEqualTo(7);
+	}
+
+	@Test
+	void notesArePrivateButAdminsCanReadAndDeleteThem() {
+		String note = create(amina, "Private");
+
+		call(HttpMethod.GET, note, brian, null).expectStatus().isNotFound();
+		call(HttpMethod.DELETE, note, brian, null).expectStatus().isNotFound();
+		call(HttpMethod.GET, note, admin, null).expectStatus().isOk();
+		call(HttpMethod.DELETE, note, admin, null).expectStatus().isNoContent();
+		call(HttpMethod.GET, note, amina, null).expectStatus().isNotFound();
+	}
+
+	@Test
+	void theListIsPagedAndShowsOnlyYourOwnNotes() {
+		String carol = userService.tokenFor(9, "carol", "USER");
+		create(carol, "First");
+		create(carol, "Second");
+		create(brian, "Not for Carol");
+
+		call(HttpMethod.GET, NOTES + "?size=1&sort=createdAt,desc", carol, null).expectStatus().isOk().expectBody()
+				.jsonPath("$.content.length()").isEqualTo(1)
+				.jsonPath("$.content[0].title").isEqualTo("Second")
+				.jsonPath("$.page.totalElements").isEqualTo(2);
+	}
+
+	@Test
+	void everyErrorIsAProblemDetail() {
+		problem(call(HttpMethod.POST, NOTES, amina, Map.of("title", " ", "body", "x")), 400)
+				.jsonPath("$.errors.title").isNotEmpty();
+		problem(call(HttpMethod.GET, NOTES + "/999999", amina, null), 404).jsonPath("$.detail").isNotEmpty();
+		problem(call(HttpMethod.GET, NOTES + "?sort=nonsense", amina, null), 400);
+		problem(call(HttpMethod.GET, NOTES, null, null), 401).jsonPath("$.title").isEqualTo("Unauthorized");
+		problem(call(HttpMethod.GET, NOTES, userService.tokenSignedWithAnotherKey(), null), 401);
+		problem(call(HttpMethod.PUT, create(amina, "Mine"), admin, Map.of("title", "x", "body", "y")), 403);
+	}
+
+	@Test
+	void theApiIsDocumented() {
+		client.get().uri("/v3/api-docs").exchange().expectStatus().isOk().expectBody()
+				.jsonPath("$.paths['/template/notes'].post").exists()
+				.jsonPath("$.components.securitySchemes.token.scheme").isEqualTo("bearer")
+				.jsonPath("$.servers[0].url").isEqualTo("/");
+	}
+
+	private String create(String token, String title) {
+		return call(HttpMethod.POST, NOTES, token, Map.of("title", title, "body", "text")).expectStatus().isCreated()
+				.returnResult(Void.class).getResponseHeaders().getLocation().toString();
+	}
+
+	private RestTestClient.BodyContentSpec problem(ResponseSpec response, int status) {
+		return response.expectStatus().isEqualTo(status).expectHeader()
+				.contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON).expectBody()
+				.jsonPath("$.status").isEqualTo(status);
+	}
+
+	private ResponseSpec call(HttpMethod method, String uri, String token, Object body) {
+		var request = client.method(method).uri(uri);
+		if (token != null) {
+			request.headers(headers -> headers.setBearerAuth(token));
+		}
+		return (body == null ? request : request.body(body)).exchange();
+	}
+
+}

@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -62,6 +63,33 @@ class GatewaySecurityTests {
 		preflightFrom("http://localhost:5173").expectStatus().isOk().expectHeader()
 				.valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:5173");
 		preflightFrom("https://evil.example").expectStatus().isForbidden();
+	}
+
+	@Test
+	void theGatewaysOwnErrorsAreProblemDetails() {
+		String token = userService.tokenFor(7, "amina", "USER");
+
+		problem(client.get().uri("/user/me").exchange(), 401);
+		problem(callWith("not-a-token"), 401);
+		problem(client.get().uri("/nowhere").headers(headers -> headers.setBearerAuth(token)).exchange(), 404);
+		problem(client.get().uri("/template/notes").headers(headers -> headers.setBearerAuth(token)).exchange(), 503);
+	}
+
+	@Test
+	void theDocsPageListsEveryServiceAndIsPublic() {
+		userService.respond("/v3/api-docs", 200, "{\"openapi\":\"3.1.0\"}");
+
+		client.get().uri("/v3/api-docs/swagger-config").exchange().expectStatus().isOk().expectBody()
+				.jsonPath("$.urls[?(@.name == 'user-service')].url").isEqualTo("/docs/user-service")
+				.jsonPath("$.urls[?(@.name == 'template-service')].url").isEqualTo("/docs/template-service");
+		client.get().uri("/docs/user-service").exchange().expectStatus().isOk().expectBody().jsonPath("$.openapi")
+				.isEqualTo("3.1.0");
+	}
+
+	private static void problem(WebTestClient.ResponseSpec response, int status) {
+		response.expectStatus().isEqualTo(status).expectHeader()
+				.contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON).expectBody().jsonPath("$.status")
+				.isEqualTo(status);
 	}
 
 	private WebTestClient.ResponseSpec callWith(String token) {

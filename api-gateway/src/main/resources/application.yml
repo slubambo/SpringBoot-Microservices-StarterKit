@@ -15,6 +15,19 @@ spring:
               uri: lb://template-service
               predicates:
                 - Path=/template/**
+            # /docs/<service> serves the API description of any service
+            - id: docs-user-service
+              uri: lb://user-service
+              predicates:
+                - Path=/docs/user-service
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-template-service
+              uri: lb://template-service
+              predicates:
+                - Path=/docs/template-service
+              filters:
+                - SetPath=/v3/api-docs
     loadbalancer:
       cache:
         ttl: 5s
@@ -37,9 +50,21 @@ eureka:
   instance:
     lease-renewal-interval-in-seconds: 5
 
+# One docs page for all services, at /swagger-ui.html
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
+    urls:
+      - name: user-service
+        url: /docs/user-service
+      - name: template-service
+        url: /docs/template-service
+
 app:
   security:
-    public-paths: /auth/**, /.well-known/jwks.json, /actuator/health/**
+    public-paths: /auth/**, /.well-known/jwks.json, /actuator/health/**, /docs/**, /swagger-ui.html, /swagger-ui/**, /webjars/**, /v3/api-docs/swagger-config
   cors:
     # Web apps that may call the gateway from a browser, separated by commas
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}

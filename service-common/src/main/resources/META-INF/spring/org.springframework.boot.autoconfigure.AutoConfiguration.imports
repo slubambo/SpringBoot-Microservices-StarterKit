@@ -1,3 +1,4 @@
 com.microservices.common.audit.AuditingAutoConfiguration
 com.microservices.common.security.FeignTokenRelayAutoConfiguration
 com.microservices.common.security.ServiceSecurityAutoConfiguration
+com.microservices.common.web.WebAutoConfiguration
