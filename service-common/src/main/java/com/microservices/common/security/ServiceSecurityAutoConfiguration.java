@@ -1,16 +1,28 @@
 package com.microservices.common.security;
 
+import java.net.MalformedURLException;
+import java.net.URI;
+
+import com.nimbusds.jose.jwk.source.JWKSource;
+import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
+import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jose.util.DefaultResourceRetriever;
 import tools.jackson.databind.json.JsonMapper;
 
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
@@ -19,12 +31,40 @@ import org.springframework.security.web.SecurityFilterChain;
  * needs something else can define its own {@link SecurityFilterChain}.
  */
 @AutoConfiguration(beforeName = {
+		"org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration",
 		"org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration",
 		"org.springframework.boot.security.oauth2.server.resource.autoconfigure.web.OAuth2ResourceServerWebSecurityAutoConfiguration" })
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@EnableConfigurationProperties(ServiceSecurityProperties.class)
+@EnableConfigurationProperties({ ServiceSecurityProperties.class, OAuth2ResourceServerProperties.class })
 @EnableMethodSecurity
 public class ServiceSecurityAutoConfiguration {
+
+	private static final int KEY_TIMEOUT_MS = 2000;
+
+	@Bean
+	CallerParameter callerParameter() {
+		return new CallerParameter();
+	}
+
+	/**
+	 * Keeps the user service's public key until a token arrives that was signed with another
+	 * one. Spring Boot's own version drops the key every five minutes, so it stops accepting
+	 * tokens when the user service is away for longer.
+	 */
+	@Bean
+	@ConditionalOnMissingBean
+	JwtDecoder jwtDecoder(OAuth2ResourceServerProperties properties) throws MalformedURLException {
+		var retriever = new DefaultResourceRetriever(KEY_TIMEOUT_MS, KEY_TIMEOUT_MS);
+		JWKSource<SecurityContext> keys = JWKSourceBuilder
+				.create(URI.create(properties.getJwt().getJwkSetUri()).toURL(), retriever)
+				.cacheForever()
+				.refreshAheadCache(false)
+				.rateLimited(false)
+				.build();
+		NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSource(keys).jwsAlgorithm(SignatureAlgorithm.RS256).build();
+		decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.getJwt().getIssuerUri()));
+		return decoder;
+	}
 
 	@Bean
 	@ConditionalOnMissingBean

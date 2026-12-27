@@ -17,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
+import static com.microservices.test.Requests.send;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -50,7 +51,7 @@ class NoteApiTests {
 	void aNoteRecordsWhoWroteItAndWhen() {
 		String note = create(amina, "Shopping");
 
-		call(HttpMethod.GET, note, amina, null).expectStatus().isOk().expectBody()
+		send(client, HttpMethod.GET, note, amina, null).expectStatus().isOk().expectBody()
 				.jsonPath("$.title").isEqualTo("Shopping")
 				.jsonPath("$.createdBy").isEqualTo(7)
 				.jsonPath("$.createdAt").isNotEmpty()
@@ -59,7 +60,7 @@ class NoteApiTests {
 
 	@Test
 	void theAuthorIsLookedUpOnBehalfOfTheCaller() {
-		call(HttpMethod.GET, create(amina, "Relay"), amina, null).expectStatus().isOk();
+		send(client, HttpMethod.GET, create(amina, "Relay"), amina, null).expectStatus().isOk();
 
 		assertThat(userService.authorizationReceivedAt("/user/7")).isEqualTo("Bearer " + amina);
 	}
@@ -68,9 +69,19 @@ class NoteApiTests {
 	void aNoteIsStillReadableWhenTheUserServiceFails() {
 		userService.respond("/user/7", 500, "{}");
 
-		call(HttpMethod.GET, create(amina, "Resilient"), amina, null).expectStatus().isOk().expectBody()
+		send(client, HttpMethod.GET, create(amina, "Resilient"), amina, null).expectStatus().isOk().expectBody()
 				.jsonPath("$.title").isEqualTo("Resilient")
 				.jsonPath("$.authorName").doesNotExist();
+	}
+
+	@Test
+	void aNewSigningKeyIsPickedUp() {
+		send(client, HttpMethod.GET, NOTES, amina, null).expectStatus().isOk();
+
+		userService.changeKey();
+
+		send(client, HttpMethod.GET, NOTES, userService.tokenFor(7, "amina", "USER"), null).expectStatus().isOk();
+		send(client, HttpMethod.GET, NOTES, amina, null).expectStatus().isUnauthorized();
 	}
 
 	@Test
@@ -78,9 +89,9 @@ class NoteApiTests {
 		String note = create(amina, "Before");
 		Map<String, String> change = Map.of("title", "After", "body", "changed");
 
-		call(HttpMethod.PUT, note, brian, change).expectStatus().isNotFound();
-		call(HttpMethod.PUT, note, admin, change).expectStatus().isForbidden();
-		call(HttpMethod.PUT, note, amina, change).expectStatus().isOk().expectBody()
+		send(client, HttpMethod.PUT, note, brian, change).expectStatus().isNotFound();
+		send(client, HttpMethod.PUT, note, admin, change).expectStatus().isForbidden();
+		send(client, HttpMethod.PUT, note, amina, change).expectStatus().isOk().expectBody()
 				.jsonPath("$.title").isEqualTo("After")
 				.jsonPath("$.updatedBy").isEqualTo(7);
 	}
@@ -89,11 +100,11 @@ class NoteApiTests {
 	void notesArePrivateButAdminsCanReadAndDeleteThem() {
 		String note = create(amina, "Private");
 
-		call(HttpMethod.GET, note, brian, null).expectStatus().isNotFound();
-		call(HttpMethod.DELETE, note, brian, null).expectStatus().isNotFound();
-		call(HttpMethod.GET, note, admin, null).expectStatus().isOk();
-		call(HttpMethod.DELETE, note, admin, null).expectStatus().isNoContent();
-		call(HttpMethod.GET, note, amina, null).expectStatus().isNotFound();
+		send(client, HttpMethod.GET, note, brian, null).expectStatus().isNotFound();
+		send(client, HttpMethod.DELETE, note, brian, null).expectStatus().isNotFound();
+		send(client, HttpMethod.GET, note, admin, null).expectStatus().isOk();
+		send(client, HttpMethod.DELETE, note, admin, null).expectStatus().isNoContent();
+		send(client, HttpMethod.GET, note, amina, null).expectStatus().isNotFound();
 	}
 
 	@Test
@@ -103,7 +114,7 @@ class NoteApiTests {
 		create(carol, "Second");
 		create(brian, "Not for Carol");
 
-		call(HttpMethod.GET, NOTES + "?size=1&sort=createdAt,desc", carol, null).expectStatus().isOk().expectBody()
+		send(client, HttpMethod.GET, NOTES + "?size=1&sort=createdAt,desc", carol, null).expectStatus().isOk().expectBody()
 				.jsonPath("$.content.length()").isEqualTo(1)
 				.jsonPath("$.content[0].title").isEqualTo("Second")
 				.jsonPath("$.page.totalElements").isEqualTo(2);
@@ -111,25 +122,26 @@ class NoteApiTests {
 
 	@Test
 	void everyErrorIsAProblemDetail() {
-		problem(call(HttpMethod.POST, NOTES, amina, Map.of("title", " ", "body", "x")), 400)
+		problem(send(client, HttpMethod.POST, NOTES, amina, Map.of("title", " ", "body", "x")), 400)
 				.jsonPath("$.errors.title").isNotEmpty();
-		problem(call(HttpMethod.GET, NOTES + "/999999", amina, null), 404).jsonPath("$.detail").isNotEmpty();
-		problem(call(HttpMethod.GET, NOTES + "?sort=nonsense", amina, null), 400);
-		problem(call(HttpMethod.GET, NOTES, null, null), 401).jsonPath("$.title").isEqualTo("Unauthorized");
-		problem(call(HttpMethod.GET, NOTES, userService.tokenSignedWithAnotherKey(), null), 401);
-		problem(call(HttpMethod.PUT, create(amina, "Mine"), admin, Map.of("title", "x", "body", "y")), 403);
+		problem(send(client, HttpMethod.GET, NOTES + "/999999", amina, null), 404).jsonPath("$.detail").isNotEmpty();
+		problem(send(client, HttpMethod.GET, NOTES + "?sort=nonsense", amina, null), 400);
+		problem(send(client, HttpMethod.GET, NOTES, null, null), 401).jsonPath("$.title").isEqualTo("Unauthorized");
+		problem(send(client, HttpMethod.GET, NOTES, userService.tokenSignedWithAnotherKey(), null), 401);
+		problem(send(client, HttpMethod.PUT, create(amina, "Mine"), admin, Map.of("title", "x", "body", "y")), 403);
 	}
 
 	@Test
 	void theApiIsDocumented() {
 		client.get().uri("/v3/api-docs").exchange().expectStatus().isOk().expectBody()
 				.jsonPath("$.paths['/template/notes'].post").exists()
+				.jsonPath("$.paths['/template/notes/{id}'].get.parameters.length()").isEqualTo(1)
 				.jsonPath("$.components.securitySchemes.token.scheme").isEqualTo("bearer")
 				.jsonPath("$.servers[0].url").isEqualTo("/");
 	}
 
 	private String create(String token, String title) {
-		return call(HttpMethod.POST, NOTES, token, Map.of("title", title, "body", "text")).expectStatus().isCreated()
+		return send(client, HttpMethod.POST, NOTES, token, Map.of("title", title, "body", "text")).expectStatus().isCreated()
 				.returnResult(Void.class).getResponseHeaders().getLocation().toString();
 	}
 
@@ -137,14 +149,6 @@ class NoteApiTests {
 		return response.expectStatus().isEqualTo(status).expectHeader()
 				.contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON).expectBody()
 				.jsonPath("$.status").isEqualTo(status);
-	}
-
-	private ResponseSpec call(HttpMethod method, String uri, String token, Object body) {
-		var request = client.method(method).uri(uri);
-		if (token != null) {
-			request.headers(headers -> headers.setBearerAuth(token));
-		}
-		return (body == null ? request : request.body(body)).exchange();
 	}
 
 }

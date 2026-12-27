@@ -3,6 +3,17 @@
 #   docker compose up -d --build --wait && ./scripts/smoke-test.sh
 set -euo pipefail
 
+# Use the settings in .env, unless they are already set. Docker Compose does the same.
+ENV_FILE="$(dirname "$0")/../.env"
+if [ -f "$ENV_FILE" ]; then
+  while IFS='=' read -r name value || [ -n "$name" ]; do
+    if [[ "$name" =~ ^[A-Z_]+$ ]] && [ -z "${!name+set}" ]; then
+      value="${value%$'\r'}"
+      export "$name=$value"
+    fi
+  done < "$ENV_FILE"
+fi
+
 GATEWAY="${GATEWAY_URL:-http://localhost:${API_GATEWAY_PORT:-18765}}"
 JSON="Content-Type: application/json"
 NAME="smoke$(date +%s | tail -c 8)"
@@ -52,6 +63,12 @@ for path in ${SERVICE_PATHS:-template}; do
     -H "Authorization: Bearer $TOKEN" -d '{"title":"Smoke test","body":"It works"}'
   id="$(printf '%s' "$BODY" | sed -E 's/.*"id":([0-9]+).*/\1/')"
   check "$path: the user can read it" 200 "$GATEWAY/$path/notes/$id" -H "Authorization: Bearer $TOKEN"
+  # Services that have just started need a few seconds to find each other
+  for _ in $(seq 1 15); do
+    case "$BODY" in *'"authorName":"Smoke Test"'*) break ;; esac
+    sleep 1
+    BODY="$(curl -s -m 5 "$GATEWAY/$path/notes/$id" -H "Authorization: Bearer $TOKEN" || true)"
+  done
   case "$BODY" in
     *'"authorName":"Smoke Test"'*) echo "ok    $path: it asks the user service for the author's name" ;;
     *) echo "FAIL  $path: the author's name is missing: $BODY"; exit 1 ;;

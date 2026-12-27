@@ -1,0 +1,33 @@
+# Changelog
+
+## 2.0.0
+
+Runs on Spring Boot 4.2, Spring Cloud 2026.0 and Java 25. This version is not compatible with 1.x. See [Upgrading from 1.x](docs/upgrading-from-1.x.md).
+
+### Breaking changes
+
+- PostgreSQL replaces MySQL, with one database and login for each service. Data from 1.x is not moved.
+- Every service checks the signed access token itself. The `session-user` header is gone.
+- Tokens are signed with a private key instead of `JWT_SECRET`, and expire after one hour by default. Everyone has to sign in again.
+- The endpoints for user details and the example API have changed.
+- Errors use the Problem Details format.
+- Several settings in `.env` have new names.
+- Java 25 is needed to build outside Docker.
+
+### New
+
+- `scripts/new-service.sh` creates a service and connects it to everything.
+- A complete example API with validation, paging, auditing, ownership and roles.
+- API docs for all services on one page.
+- Roles, and a first administrator created from settings.
+- Database changes with Flyway.
+- Optional traces, metrics and logs in Grafana.
+- Optional limit on repeated sign-in attempts.
+- Tests over HTTP against a real database, and a smoke test of the running stack.
+- One Maven build for all services, with a wrapper.
+- Containers that run without root rights and report their health.
+
+### Fixed
+
+- New users could not sign in, because their account was never activated.
+- Requests with a missing or broken token were answered with a server error.

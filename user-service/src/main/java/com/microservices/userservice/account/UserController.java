@@ -2,7 +2,7 @@ package com.microservices.userservice.account;
 
 import java.util.Set;
 
-import com.microservices.common.security.CurrentUserId;
+import com.microservices.common.security.Caller;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -35,8 +35,8 @@ class UserController {
 	}
 
 	@GetMapping("/me")
-	AccountDetails me(@CurrentUserId Long userId) {
-		return AccountDetails.of(accounts.find(userId));
+	AccountDetails me(Caller caller) {
+		return AccountDetails.of(accounts.find(caller.id()));
 	}
 
 	@GetMapping("/{id}")

@@ -8,7 +8,8 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
-      SERVICE_DB_PASSWORD: ${SERVICE_DB_PASSWORD:-local-dev-only}
+      USER_SERVICE_DB_PASSWORD: ${USER_SERVICE_DB_PASSWORD:-user-service-dev-only}
+      TEMPLATE_SERVICE_DB_PASSWORD: ${TEMPLATE_SERVICE_DB_PASSWORD:-template-service-dev-only}
       SERVICE_DATABASES: user_service template_service
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-25432}:5432"
@@ -32,6 +33,7 @@ services:
     restart: unless-stopped
     environment:
       SERVER_PORT: 8761
+      EUREKA_SELF_PRESERVATION: ${EUREKA_SELF_PRESERVATION:-false}
     ports:
       - "127.0.0.1:${NAMING_SERVER_PORT:-18761}:8761"
 
@@ -51,10 +53,11 @@ services:
       SERVER_PORT: 8000
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_PASSWORD: ${SERVICE_DB_PASSWORD:-local-dev-only}
+      DB_PASSWORD: ${USER_SERVICE_DB_PASSWORD:-user-service-dev-only}
       # Turns on the Spring profiles that match the optional parts of this file
       SPRING_PROFILES_ACTIVE: ${COMPOSE_PROFILES:-}
       OTLP_ENDPOINT: http://observability:4318
+      TRACE_SAMPLING: ${TRACE_SAMPLING:-1.0}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
       JWT_ISSUER: ${JWT_ISSUER:-https://starter-kit.example}
@@ -84,9 +87,10 @@ services:
       SERVER_PORT: 8100
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_PASSWORD: ${SERVICE_DB_PASSWORD:-local-dev-only}
+      DB_PASSWORD: ${TEMPLATE_SERVICE_DB_PASSWORD:-template-service-dev-only}
       SPRING_PROFILES_ACTIVE: ${COMPOSE_PROFILES:-}
       OTLP_ENDPOINT: http://observability:4318
+      TRACE_SAMPLING: ${TRACE_SAMPLING:-1.0}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
       JWKS_URI: http://user-service:8000/.well-known/jwks.json
@@ -112,9 +116,11 @@ services:
       SERVER_PORT: 8765
       SPRING_PROFILES_ACTIVE: ${COMPOSE_PROFILES:-}
       OTLP_ENDPOINT: http://observability:4318
+      TRACE_SAMPLING: ${TRACE_SAMPLING:-1.0}
       VALKEY_HOST: valkey
       VALKEY_PORT: 6379
       SIGN_IN_ATTEMPTS_PER_MINUTE: ${SIGN_IN_ATTEMPTS_PER_MINUTE:-10}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-0}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       EUREKA_DEFAULT_ZONE: http://naming-server:8761/eureka
       JWKS_URI: http://user-service:8000/.well-known/jwks.json

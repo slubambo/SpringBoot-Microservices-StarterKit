@@ -7,21 +7,26 @@ import java.util.UUID;
 import com.microservices.test.TestDatabase;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
+import static com.microservices.test.Requests.send;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = { "app.admin.username=boss",
 		"app.admin.email=boss@example.com", "app.admin.password=" + AccountApiTests.PASSWORD })
 @AutoConfigureRestTestClient
 @Import(TestDatabase.class)
+@ExtendWith(OutputCaptureExtension.class)
 class AccountApiTests {
 
 	static final String PASSWORD = "correct-horse";
@@ -60,8 +65,23 @@ class AccountApiTests {
 	}
 
 	@Test
+	void aTakenEmailIsNotWrittenToTheLog(CapturedOutput log) {
+		String username = newUser();
+
+		signUp("x" + username.substring(1), username + "@example.com").expectStatus().isEqualTo(409);
+
+		assertThat(log).doesNotContain(username + "@example.com");
+	}
+
+	@Test
 	void invalidDetailsAreRejected() {
 		signUp("ab", "not-an-email").expectStatus().isBadRequest();
+	}
+
+	@Test
+	void aPasswordThatIsTooLongToStoreIsRejected() {
+		send(client, HttpMethod.POST, "/auth/sign-up", null, Map.of("name", "Test User", "username", "long-password",
+				"email", "long-password@example.com", "password", "Ж".repeat(40))).expectStatus().isBadRequest();
 	}
 
 	@Test
@@ -75,7 +95,7 @@ class AccountApiTests {
 	@Test
 	void aSuspendedUserCannotSignIn() {
 		String username = newUser();
-		call(HttpMethod.PUT, "/user/" + idOf(username) + "/status", tokenOf("boss"), Map.of("status", "SUSPENDED"))
+		send(client, HttpMethod.PUT, "/user/" + idOf(username) + "/status", tokenOf("boss"), Map.of("status", "SUSPENDED"))
 				.expectStatus().isOk();
 
 		signIn(username, PASSWORD).expectStatus().isForbidden();
@@ -109,10 +129,12 @@ class AccountApiTests {
 		Map<String, ?> admin = Map.of("roles", List.of("USER", "ADMIN"));
 
 		get("/user", tokenOf(username)).expectStatus().isForbidden();
-		call(HttpMethod.PUT, rolesPath, tokenOf(username), admin).expectStatus().isForbidden();
+		send(client, HttpMethod.PUT, rolesPath, tokenOf(username), admin).expectStatus().isForbidden();
+		send(client, HttpMethod.PUT, "/user/" + idOf(username) + "/status", tokenOf(username), Map.of("status", "CLOSED"))
+				.expectStatus().isForbidden();
 
 		get("/user?size=1", tokenOf("boss")).expectStatus().isOk().expectBody().jsonPath("$.content.length()").isEqualTo(1);
-		call(HttpMethod.PUT, rolesPath, tokenOf("boss"), admin).expectStatus().isOk();
+		send(client, HttpMethod.PUT, rolesPath, tokenOf("boss"), admin).expectStatus().isOk();
 		get("/user", tokenOf(username)).expectStatus().isOk();
 	}
 
@@ -130,12 +152,12 @@ class AccountApiTests {
 	}
 
 	private ResponseSpec signUp(String username, String email) {
-		return call(HttpMethod.POST, "/auth/sign-up", null,
+		return send(client, HttpMethod.POST, "/auth/sign-up", null,
 				Map.of("name", "Test User", "username", username, "email", email, "password", PASSWORD));
 	}
 
 	private ResponseSpec signIn(String usernameOrEmail, String password) {
-		return call(HttpMethod.POST, "/auth/sign-in", null,
+		return send(client, HttpMethod.POST, "/auth/sign-in", null,
 				Map.of("usernameOrEmail", usernameOrEmail, "password", password));
 	}
 
@@ -152,15 +174,7 @@ class AccountApiTests {
 	}
 
 	private ResponseSpec get(String uri, String token) {
-		return call(HttpMethod.GET, uri, token, null);
-	}
-
-	private ResponseSpec call(HttpMethod method, String uri, String token, Object body) {
-		var request = client.method(method).uri(uri);
-		if (token != null) {
-			request.headers(headers -> headers.setBearerAuth(token));
-		}
-		return (body == null ? request : request.body(body)).exchange();
+		return send(client, HttpMethod.GET, uri, token, null);
 	}
 
 	private static String body(ResponseSpec response) {

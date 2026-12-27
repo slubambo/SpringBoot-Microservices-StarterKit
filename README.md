@@ -3,133 +3,103 @@
 [![CI](https://github.com/slubambo/SpringBoot-Microservices-StarterKit/actions/workflows/ci.yml/badge.svg)](https://github.com/slubambo/SpringBoot-Microservices-StarterKit/actions/workflows/ci.yml)
 [![Docker Publish](https://github.com/slubambo/SpringBoot-Microservices-StarterKit/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/slubambo/SpringBoot-Microservices-StarterKit/actions/workflows/docker-publish.yml)
 
-A practical starter kit for building Spring Boot microservices with service discovery, gateway routing, JWT authentication, and inter-service communication.
+A working set of Spring Boot microservices to start your own project from. Sign-in, a gateway, service discovery, databases, tests and CI are in place, and one command adds a new service.
 
-This project is designed for two outcomes:
-- Faster onboarding for developers starting with Spring Boot microservices.
-- A production-leaning base template you can fork, extend, containerize, and deploy.
+Built with Java 25, Spring Boot 4.2, Spring Cloud 2026.0 and PostgreSQL 18.
 
-## Stack
+Coming from version 1? Read [Upgrading from 1.x](docs/upgrading-from-1.x.md).
 
-- Java 25
-- Spring Boot 4.2.1
-- Spring Cloud 2026.0.1
-- Eureka (service discovery)
-- Spring Cloud Gateway
-- Spring Security with signed JWTs
-- OpenFeign (service-to-service calls)
-- PostgreSQL 18 with Flyway migrations
-- Docker + Docker Compose
+## Quick start
 
-## Services in this repo
+You need Docker with Docker Compose. You do not need Java or Maven for this.
 
-- `naming-server`: Eureka, where services register and find each other
-- `api-gateway`: the single entry point, which routes requests and refuses invalid tokens
-- `user-service`: accounts, sign-in and roles
-- `template-service`: the starting point for your own service
-- `service-common`: security and auditing that every service shares
-- `service-observability`: sends traces, metrics and logs when you turn that on
-- `service-test`: test helpers, such as a throwaway database and a stand-in for the user service
+```bash
+git clone https://github.com/slubambo/SpringBoot-Microservices-StarterKit.git
+cd SpringBoot-Microservices-StarterKit
+cp .env.example .env
+docker compose up -d --build --wait
+./scripts/smoke-test.sh
+```
 
-## Architecture (request flow)
+The first build downloads everything it needs, so it takes a few minutes. The last command signs up a user and tries the main features.
 
-1. A client signs in through the gateway (`POST /auth/sign-in`) and gets a token signed by `user-service`.
-2. It sends the token with every request. The gateway refuses requests without a valid one.
-3. The service behind the gateway checks the token again, and applies its own role checks.
-4. Services find each other through `naming-server`, and pass the caller's token along when they call each other.
+Then open the API docs at <http://localhost:18765/swagger-ui.html>:
 
-See `docs/security.md` for the details and for what to change before production.
+1. Choose **user-service** at the top right, and create an account with `POST /auth/sign-up`.
+2. Sign in with `POST /auth/sign-in` and copy the `accessToken`.
+3. Paste it under **Authorize**. Choose **template-service** and create a note.
 
-## Create your own service
+`docker compose down` stops everything. Add `-v` to delete the data too.
+
+## Add your own service
 
 ```bash
 ./scripts/new-service.sh orders 8200
 ```
 
-This copies `template-service` to `orders-service` and connects it to the build, the gateway, the API docs, Docker Compose and the database. It has a working example API with sign-in, roles, auditing, paging and tests, ready for you to change.
+This creates `orders-service` on port 8200, with its API at `/orders` on the gateway. It is connected to the build, the gateway, the API docs, Docker Compose and its own database. It starts as a copy of `template-service`, a small notes API with tests, which you then turn into your own feature. The script prints the next steps, and [the template's README](template-service/README.md) shows where to look for what.
 
-## API docs
+## How it fits together
 
-Open `http://localhost:18765/swagger-ui.html` and pick a service at the top right. To call secured endpoints, sign in with `POST /auth/sign-in`, copy the `accessToken`, and paste it under **Authorize**. Set `API_DOCS_ENABLED=false` in production.
+```mermaid
+flowchart LR
+    client([Client]) --> gateway[api-gateway]
+    gateway --> users[user-service]
+    gateway --> template[template-service]
+    template -->|caller's token| users
+    users --> usersdb[(user_service)]
+    template --> templatedb[(template_service)]
+```
+
+1. A client signs in through the gateway and gets a token, signed by `user-service`.
+2. It sends the token with every request. The gateway refuses requests without a valid one.
+3. The service behind the gateway checks the token again and applies its own rules.
+4. Services find each other through `naming-server`, and pass the caller's token along when they call each other.
+
+| Folder | What it is |
+| --- | --- |
+| `api-gateway` | The single entry point. Routes are in its `application.yml` |
+| `naming-server` | Eureka, where services register and find each other |
+| `user-service` | Accounts, sign-in and roles |
+| `template-service` | The example that new services are copied from |
+| `service-common` | Security, auditing, error answers and API docs, shared by every service |
+| `service-observability` | Sends traces, metrics and logs when you turn that on |
+| `service-test` | Test helpers: a throwaway database and a stand-in for the user service |
 
 ## Optional parts
 
-Turn these on with `COMPOSE_PROFILES` in `.env`, separated by commas:
+Turn these on with `COMPOSE_PROFILES` in `.env`, separated by commas, and start the stack again.
 
-- `observability`: traces, metrics and logs in Grafana, at `http://localhost:13000`. See `docs/observability.md`.
-- `rate-limit`: limits repeated sign-in attempts, using Valkey. See `docs/security.md`.
+| Name | What you get |
+| --- | --- |
+| `observability` | [Traces, metrics and logs](docs/observability.md) in Grafana, at <http://localhost:13000> |
+| `rate-limit` | [A limit on repeated sign-in attempts](docs/security.md#limiting-sign-in-attempts), counted in Valkey |
 
-## CI and Automation
+## Settings
 
-- `CI` workflow runs on every pull request, on pushes to `main`, and manual dispatch.
-- CI builds and tests every service, then starts the full stack and runs `scripts/smoke-test.sh` against it.
-- `Docker Publish` workflow runs only on version tags (`v*`) or manual dispatch.
-- Merging to `main` does not push images to Docker Hub by default.
+All settings are in `.env`, and [.env.example](.env.example) explains each one. These ports are used on your machine:
 
-Required GitHub repository secrets for image publishing:
-- `DOCKERHUB_USERNAME`
-- `DOCKERHUB_TOKEN`
+| Port | Used by |
+| --- | --- |
+| 18765 | Gateway |
+| 18761 | Naming server |
+| 18000 | User service |
+| 18100 | Template service |
+| 25432 | PostgreSQL |
 
-## Quick Start (Docker Compose)
+If a port is taken, change it in `.env`.
 
-### 1. Configure environment
+## Working on the code
 
-```bash
-cp .env.example .env
-```
-
-Edit `.env` if needed (ports, database passwords, Docker Hub username).
-
-Default host ports use a predictable, lower-conflict scheme:
-- PostgreSQL: `25432`
-- Naming server: `18761`
-- API Gateway: `18765`
-- User service: `18000`
-- Template service: `18100`
-
-Internal container ports remain standard (`5432`, `8761`, `8765`, `8000`, `8100`) for service-to-service communication.
-
-If any of these are still taken on your machine, override values in `.env` (or inline):
+You need Java 25 and Docker. The Maven wrapper downloads Maven for you.
 
 ```bash
-API_GATEWAY_PORT=19765 docker compose up -d
+./mvnw verify
 ```
 
-### 2. Build and run everything
+This builds everything and runs the tests, which start their own databases in Docker.
 
-```bash
-docker compose up -d --build --wait
-./scripts/smoke-test.sh
-```
-
-The images are built from source inside Docker, so you do not need Java or Maven. Leave out `--build` to use the published Docker Hub images.
-
-### 3. Check running services
-
-```bash
-docker compose ps
-```
-
-- Naming server: `http://localhost:18761`
-- API Gateway: `http://localhost:18765`
-- User service: `http://localhost:18000`
-- Template service: `http://localhost:18100`
-
-### 4. Stop services
-
-```bash
-docker compose down
-```
-
-To remove DB volume too:
-
-```bash
-docker compose down -v
-```
-
-## Local Run (without Docker)
-
-This needs Java 25. The Maven wrapper downloads Maven for you.
+To run the services outside Docker, start the database and then each service in its own terminal:
 
 ```bash
 docker compose up -d --wait postgres
@@ -140,71 +110,34 @@ docker compose up -d --wait postgres
 ./mvnw -pl api-gateway spring-boot:run
 ```
 
-Run each service in its own terminal. They connect to the PostgreSQL container by default.
+The gateway is then at <http://localhost:8765>. In an IDE, run the `...Application` classes instead. They need no extra settings.
 
-## Default environment variables
+To change the database, add a file to the service's `src/main/resources/db/migration`, such as `V2__add_due_date.sql`. Flyway applies it at the next start.
 
-See `.env.example` for the full list.
+## Before production
 
-Key values:
-- `POSTGRES_PORT=25432`
-- `SERVICE_DB_PASSWORD=...`
-- `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`: create the first administrator
-- `DOCKERHUB_USERNAME=slubambo`
+Go through [the security checklist](docs/security.md#before-you-go-to-production). The most important step is to set a permanent signing key.
 
-## Docker image publishing (multi-arch)
+## Publishing images
 
-### Option A: GitHub Actions publish
+Pushing a version tag, such as `v2.0.0`, builds the images for amd64 and arm64 and pushes them to Docker Hub, tagged with the version and `latest`. This needs two repository secrets: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
 
-- On release tag push (for example `v1.0.0`), GitHub Actions builds and publishes multi-arch images.
-- You can also trigger publish manually from the `Docker Publish` workflow and provide a custom tag.
-
-### Option B: Local manual publish
-
-This repo includes `scripts/build-and-push-images.sh`, which builds and pushes all 4 service images.
-
-1. Login to Docker Hub
+To publish from your own machine:
 
 ```bash
 docker login
+DOCKERHUB_USERNAME=your-name IMAGE_TAG=latest ./scripts/build-and-push-images.sh
 ```
 
-2. Build and push
+## More
 
-```bash
-DOCKERHUB_USERNAME=slubambo IMAGE_TAG=latest ./scripts/build-and-push-images.sh
-```
-
-It pushes:
-- `slubambo/springboot-ms-naming-server:latest`
-- `slubambo/springboot-ms-user-service:latest`
-- `slubambo/springboot-ms-template-service:latest`
-- `slubambo/springboot-ms-api-gateway:latest`
-
-## Notes
-
-- Each service has its own database and login. Its schema lives in `src/main/resources/db/migration`, and Flyway applies new files at startup.
-- Before a real deployment, go through the list in `docs/security.md`.
-
-## Contributing
-
-- Read `CONTRIBUTING.md` before opening issues or pull requests.
-- Use the built-in GitHub issue templates for bugs and feature requests.
-- Maintainers should apply labels using `.github/LABELS.md`.
-
-## Repository Layout
-
-```text
-.
-├── api-gateway/
-├── naming-server/
-├── template-service/
-├── user-service/
-├── docker-compose.yml
-├── .env.example
-└── scripts/build-and-push-images.sh
-```
+- [Security](docs/security.md): how requests are checked, and how to protect an endpoint
+- [Traces, metrics and logs](docs/observability.md)
+- [Glossary](GLOSSARY.md): the words this project uses
+- [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, and why Valkey is optional
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
 
 ## License
 
-Licensed under the MIT License.
+MIT. See [LICENSE](LICENSE).

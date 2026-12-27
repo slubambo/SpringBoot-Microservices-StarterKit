@@ -3,9 +3,10 @@ spring:
     name: user-service
   datasource:
     # The default port is the one Docker Compose publishes, so running from an IDE just works
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:25432}/${DB_NAME:user_service}
+    # Errors are logged without the values in them, which can be personal
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:25432}/${DB_NAME:user_service}?logServerErrorDetail=false
     username: ${DB_USERNAME:user_service}
-    password: ${DB_PASSWORD:local-dev-only}
+    password: ${DB_PASSWORD:user-service-dev-only}
   jpa:
     open-in-view: false
     hibernate:

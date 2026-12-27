@@ -1,5 +1,6 @@
 package com.microservices.apigateway;
 
+import java.net.URI;
 import java.time.Duration;
 
 import com.microservices.test.FakeUserService;
@@ -23,7 +24,7 @@ import org.testcontainers.containers.GenericContainer;
 
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = {
-		"app.sign-in-limit.attempts-per-minute=3", "server.forward-headers-strategy=framework" })
+		"app.sign-in-limit.attempts-per-minute=3", "app.sign-in-limit.trusted-proxies=1" })
 @AutoConfigureWebTestClient
 @ActiveProfiles("rate-limit")
 @Import({ FakeUserService.Config.class, SignInRateLimitTests.Valkey.class })
@@ -95,8 +96,30 @@ class SignInRateLimitTests {
 		signInThroughProxy("203.0.113.6").expectStatus().isOk();
 	}
 
-	private WebTestClient.ResponseSpec signInThroughProxy(String clientAddress) {
-		return client.post().uri("/auth/sign-in").header("X-Forwarded-For", clientAddress).exchange();
+	@Test
+	void theLimitCannotBeAvoidedWithAMadeUpAddress() {
+		userService.respond("/auth/sign-in", 200, "{}");
+
+		for (int attempt = 1; attempt <= 3; attempt++) {
+			signInThroughProxy("198.51.100." + attempt + ", 203.0.113.7").expectStatus().isOk();
+		}
+		signInThroughProxy("198.51.100.4, 203.0.113.7").expectStatus().isEqualTo(429);
+	}
+
+	@Test
+	void theLimitCannotBeAvoidedByEncodingThePath() {
+		userService.respond("/auth/sign-in", 200, "{}");
+
+		for (int attempt = 1; attempt <= 3; attempt++) {
+			signInThroughProxy("203.0.113.8").expectStatus().isOk();
+		}
+		client.post().uri(address -> URI.create(address.path("/auth/").build() + "sign%2Din"))
+				.header("X-Forwarded-For", "203.0.113.8").exchange().expectStatus().isEqualTo(429);
+	}
+
+	/** @param forwardedFor what the gateway receives. A proxy adds the address it saw to the end. */
+	private WebTestClient.ResponseSpec signInThroughProxy(String forwardedFor) {
+		return client.post().uri("/auth/sign-in").header("X-Forwarded-For", forwardedFor).exchange();
 	}
 
 	private ConfigurableApplicationContext startAnotherGateway() {
