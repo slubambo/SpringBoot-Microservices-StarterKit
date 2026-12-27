@@ -15,25 +15,29 @@ This project is designed for two outcomes:
 - Spring Boot 4.2.1
 - Spring Cloud 2026.0.1
 - Eureka (service discovery)
-- Spring Cloud Gateway (routing + auth filter)
+- Spring Cloud Gateway
+- Spring Security with signed JWTs
 - OpenFeign (service-to-service calls)
 - PostgreSQL 18 with Flyway migrations
 - Docker + Docker Compose
 
 ## Services in this repo
 
-- `naming-server`: Eureka naming server
-- `api-gateway`: request gateway and JWT validation
-- `user-service`: authentication, users, roles
-- `template-service`: template microservice with Feign integration
+- `naming-server`: Eureka, where services register and find each other
+- `api-gateway`: the single entry point, which routes requests and refuses invalid tokens
+- `user-service`: accounts, sign-in and roles
+- `template-service`: the starting point for your own service
+- `service-common`: security and auditing that every service shares
+- `service-test`: test helpers, such as a throwaway database and a stand-in for the user service
 
 ## Architecture (request flow)
 
-1. Client signs in via `api-gateway` (`/auth/sign-in` -> `user-service`).
-2. `user-service` issues JWT token with `session-user` claim.
-3. Client calls secured routes through `api-gateway`.
-4. Gateway validates token and forwards user context to downstream services.
-5. Services discover each other through `naming-server`.
+1. A client signs in through the gateway (`POST /auth/sign-in`) and gets a token signed by `user-service`.
+2. It sends the token with every request. The gateway refuses requests without a valid one.
+3. The service behind the gateway checks the token again, and applies its own role checks.
+4. Services find each other through `naming-server`, and pass the caller's token along when they call each other.
+
+See `docs/security.md` for the details and for what to change before production.
 
 ## CI and Automation
 
@@ -54,7 +58,7 @@ Required GitHub repository secrets for image publishing:
 cp .env.example .env
 ```
 
-Edit `.env` if needed (ports, DB password, JWT secret, Docker Hub username).
+Edit `.env` if needed (ports, database passwords, Docker Hub username).
 
 Default host ports use a predictable, lower-conflict scheme:
 - PostgreSQL: `25432`
@@ -124,7 +128,7 @@ See `.env.example` for the full list.
 Key values:
 - `POSTGRES_PORT=25432`
 - `SERVICE_DB_PASSWORD=...`
-- `JWT_SECRET=...`
+- `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`: create the first administrator
 - `DOCKERHUB_USERNAME=slubambo`
 
 ## Docker image publishing (multi-arch)
@@ -159,7 +163,7 @@ It pushes:
 ## Notes
 
 - Each service has its own database and login. Its schema lives in `src/main/resources/db/migration`, and Flyway applies new files at startup.
-- Use strong secrets in `.env` for real deployments.
+- Before a real deployment, go through the list in `docs/security.md`.
 
 ## Contributing
 
