@@ -114,3 +114,45 @@ jobs:
           kubectl -n starter-kit get pods -o wide
           kubectl -n starter-kit get events --sort-by .lastTimestamp | tail -40
           kubectl -n starter-kit logs --tail 100 --prefix --all-containers -l 'app in (postgres, user-service, template-service, order-items-service, api-gateway)'
+
+  setup:
+    name: Own names (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: every part
+            arguments: ''
+          - project: no optional parts
+            arguments: --without events,config-server,observability,rate-limit,kubernetes
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Leave out one part at a time
+        if: matrix.arguments == ''
+        run: |
+          for part in events config-server observability rate-limit kubernetes; do
+            git clone -q . "$RUNNER_TEMP/$part"
+            (cd "$RUNNER_TEMP/$part" && ./scripts/setup.sh com.example.shop shop --without $part &&
+              ./mvnw -B -ntp -q -T1C test-compile && docker compose config -q)
+          done
+      - name: Give the kit other names, and create a service
+        run: |
+          ./scripts/setup.sh com.example.shop online-shop ${{ matrix.arguments }}
+          ./scripts/new-service.sh order-items 8200
+      - name: Look for the old names
+        run: "! grep -rnE 'com[./]microservices|starter-kit|springboot-ms|slubambo' . --exclude-dir=.git --exclude-dir=target --exclude=LICENSE --exclude=README.md"
+      - run: ./mvnw -B -ntp verify
+      - name: Start the stack
+        run: docker compose up -d --build --wait --wait-timeout 240
+      - name: Use the stack like a new user
+        run: SERVICE_PATHS="template order-items" ./scripts/smoke-test.sh
+      - name: Show logs
+        if: failure()
+        run: docker compose ps -a && docker compose logs --tail=200

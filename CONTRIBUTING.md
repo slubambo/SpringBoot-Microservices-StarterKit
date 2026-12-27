@@ -47,6 +47,7 @@ The README explains how to run a single service from your IDE. The [glossary](GL
 4. Update docs when user-facing behavior changes, and add a line to `CHANGELOG.md`.
 5. When you add a setting to a service in `docker-compose.yml`, add it to the matching file in `k8s` too.
 6. When you change `template-service`, the gateway routes, `docker-compose.yml` or `k8s`, check that `scripts/new-service.sh` still works. CI does this too.
+7. When you add, move or rename files or settings of an optional part, let `scripts/setup.sh` remove them too. It stops with a message when something it expects is no longer there, and CI tries it with and without each part.
 
 ## Branch naming
 

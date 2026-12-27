@@ -31,6 +31,24 @@ Then open the API docs at <http://localhost:18765/swagger-ui.html>:
 
 `docker compose down` stops everything. Add `-v` to delete the data too.
 
+## Start your own project
+
+Choose **Use this template** on GitHub, clone your new repository, and give it your own names:
+
+```bash
+./scripts/setup.sh com.example.shop shop
+```
+
+The first name is your Java package. The second is your project's name, which the Maven build, the images and the containers also get. Then follow the quick start above in your own repository.
+
+You can leave out the parts you do not need, here Kafka and Kubernetes. The others are `config-server`, `observability` and `rate-limit`.
+
+```bash
+./scripts/setup.sh com.example.shop shop --without events,kubernetes
+```
+
+The script also removes what is only about the kit, such as its changelog. It works once, on a repository without uncommitted changes. From then on the project is yours, so new versions of the kit cannot simply be merged into it.
+
 ## Add your own service
 
 ```bash
@@ -152,7 +170,7 @@ Every [released version](https://github.com/slubambo/SpringBoot-Microservices-St
 - [Events between services](docs/events.md), with Kafka
 - [Settings in one place](docs/config-server.md), with the config server
 - [Glossary](GLOSSARY.md): the words this project uses
-- [Decisions](docs/adr): why PostgreSQL, why every service checks tokens, why each token works at one service, how sign-ins end, how events are sent, why there is no naming server in Kubernetes, and why Valkey is optional
+- [Decisions](docs/adr): why the larger choices were made, and what else was considered
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
 
