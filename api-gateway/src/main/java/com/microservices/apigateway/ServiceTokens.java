@@ -1,10 +1,12 @@
 package com.microservices.apigateway;
 
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.github.benmanes.caffeine.cache.Cache;
@@ -18,6 +20,8 @@ import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.cloud.gateway.route.Route;
 import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
+import org.springframework.core.Ordered;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
@@ -37,11 +41,14 @@ import org.springframework.web.server.ServerWebExchange;
  * signed out or was suspended, and puts the user's current roles in the token.
  */
 @Component
-class ServiceTokens implements GlobalFilter {
+class ServiceTokens implements GlobalFilter, Ordered {
 
 	private static final Logger log = LoggerFactory.getLogger(ServiceTokens.class);
 
 	private static final Duration TIMEOUT = Duration.ofSeconds(3);
+
+	/** When the user service could not be reached. */
+	private static final Duration ASK_AGAIN_AFTER = Duration.ofSeconds(10);
 
 	static final String SIGN_OUT = "/auth/sign-out";
 
@@ -72,14 +79,26 @@ class ServiceTokens implements GlobalFilter {
 
 	@Override
 	public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-		Route route = exchange.getRequiredAttribute(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR);
+		URI target = exchange.<Route>getRequiredAttribute(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR).getUri();
+		if (!"lb".equals(target.getScheme())) {
+			// A route with a fixed address leads outside the kit, where nobody may see our users' tokens
+			return chain.filter(withHeaders(exchange, headers -> headers.remove(HttpHeaders.AUTHORIZATION)));
+		}
 		return exchange.getPrincipal().ofType(JwtAuthenticationToken.class)
 				.map(caller -> caller.getToken().getTokenValue())
-				.flatMap(clientsToken -> tokenFor(clientsToken, route.getUri().getHost())
-						.map(token -> withToken(exchange, token))
+				.flatMap(clientsToken -> tokenFor(clientsToken, target.getHost())
+						.map(token -> withHeaders(exchange, headers -> headers.setBearerAuth(token)))
 						.doOnNext(changed -> forgetAfterSignOut(changed, clientsToken)))
-				.defaultIfEmpty(exchange) // A public path, called without a token
+				// Nobody is signed in, or it does not matter who, as when signing in
+				.switchIfEmpty(Mono.fromSupplier(
+						() -> withHeaders(exchange, headers -> headers.remove(HttpHeaders.AUTHORIZATION))))
 				.flatMap(chain::filter);
+	}
+
+	/** Before the filters that send the request to a service. */
+	@Override
+	public int getOrder() {
+		return 0;
 	}
 
 	private Mono<String> tokenFor(String clientsToken, String service) {
@@ -87,8 +106,8 @@ class ServiceTokens implements GlobalFilter {
 				.computeIfAbsent(service, name -> new ServiceToken(clientsToken, name)).current;
 	}
 
-	private static ServerWebExchange withToken(ServerWebExchange exchange, String token) {
-		return exchange.mutate().request(request -> request.headers(headers -> headers.setBearerAuth(token))).build();
+	private static ServerWebExchange withHeaders(ServerWebExchange exchange, Consumer<HttpHeaders> change) {
+		return exchange.mutate().request(request -> request.headers(change)).build();
 	}
 
 	/** Signing out works at once at this gateway. Other copies of it notice at their next check. */
@@ -101,6 +120,9 @@ class ServiceTokens implements GlobalFilter {
 	/** One user's token for one service. */
 	private class ServiceToken {
 
+		private record Current(String token, Duration useFor) {
+		}
+
 		private final Mono<String> current;
 
 		private volatile String lastToken;
@@ -109,25 +131,35 @@ class ServiceTokens implements GlobalFilter {
 
 		ServiceToken(String clientsToken, String service) {
 			// Requests that arrive together share one question to the user service. A refusal is not remembered.
-			this.current = request(clientsToken, service).doOnNext(this::keep).map(Answer::token)
+			this.current = request(clientsToken, service).map(this::keep)
 					.onErrorResume(ServiceTokens::userServiceIsAway, this::carryOn)
-					.cache(token -> checkEvery, refused -> Duration.ZERO, () -> Duration.ZERO);
+					.cache(Current::useFor, refused -> Duration.ZERO, () -> Duration.ZERO).map(Current::token);
 		}
 
-		private void keep(Answer answer) {
+		private Current keep(Answer answer) {
+			Duration lifetime = Duration.ofSeconds(answer.seconds());
 			lastToken = answer.token();
-			lastTokenExpires = Instant.now().plusSeconds(answer.seconds()).minus(checkEvery);
+			lastTokenExpires = Instant.now().plus(lifetime);
+			return new Current(answer.token(), shorter(lifetime, checkEvery));
 		}
 
-		/** Nobody can sign out or be suspended while the user service is away, so the last token is still right. */
-		private Mono<String> carryOn(Throwable ex) {
-			if (Instant.now().isBefore(lastTokenExpires)) {
+		/**
+		 * Goes on with the last token until it expires, rather than stopping everyone. Asks again soon,
+		 * because someone may have been suspended just before the user service went away.
+		 */
+		private Mono<Current> carryOn(Throwable ex) {
+			Duration useFor = shorter(ASK_AGAIN_AFTER, checkEvery);
+			if (Instant.now().plus(useFor).isBefore(lastTokenExpires)) {
 				log.warn("The user service cannot be reached, so the gateway goes on with the last token: {}", ex.toString());
-				return Mono.just(lastToken);
+				return Mono.just(new Current(lastToken, useFor));
 			}
 			return Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, null, ex));
 		}
 
+	}
+
+	private static Duration shorter(Duration one, Duration other) {
+		return one.compareTo(other) < 0 ? one : other;
 	}
 
 	private Mono<Answer> request(String clientsToken, String service) {

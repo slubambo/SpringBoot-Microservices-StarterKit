@@ -50,6 +50,11 @@ app:
     token-uri: ${TOKEN_URI:http://localhost:8000/token}
     service-secret: ${SERVICE_SECRET:template-service-dev-only}
 
+logging:
+  level:
+    # At the info level, this writes the address of the naming server with the password in it
+    com.netflix.discovery.shared.transport.decorator.RedirectingEurekaHttpClient: warn
+
 # Traces, metrics and logs are only sent when the "observability" profile is on
 management:
   otlp:
