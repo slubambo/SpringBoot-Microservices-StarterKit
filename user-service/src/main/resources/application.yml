@@ -15,6 +15,20 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+  mail:
+    # The defaults are for the test mailbox that Docker Compose starts
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:11025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp:
+        starttls:
+          enable: true # Encrypts the connection if the mail server can
+          required: ${MAIL_TLS_REQUIRED:false}
+        connectiontimeout: 5000
+        timeout: 5000
+        writetimeout: 5000
   kafka: # Only used by the "events" profile
     bootstrap-servers: ${KAFKA_SERVERS:localhost:29092}
     template:
@@ -59,6 +73,13 @@ app:
       template-service:
         secret: ${TEMPLATE_SERVICE_SECRET:template-service-dev-only}
         may-call: user-service
+  email:
+    from: ${MAIL_FROM:no-reply@starter-kit.example}
+    # The links in emails lead to the pages /reset-password and /confirm-email there, see docs/security.md
+    web-app-url: ${WEB_APP_URL:http://localhost:3000}
+    confirmation-required: ${EMAIL_CONFIRMATION_REQUIRED:false}
+    password-link-lifetime: 1h
+    confirmation-link-lifetime: 24h
   events:
     send-every: 1s
   # Creates the first administrator. Leave empty to create none.
@@ -72,8 +93,11 @@ logging:
     # At the info level, this writes the address of the naming server with the password in it
     com.netflix.discovery.shared.transport.decorator.RedirectingEurekaHttpClient: warn
 
-# Traces, metrics and logs are only sent when the "observability" profile is on
 management:
+  health:
+    mail:
+      enabled: false # Without the mail server, people can still sign in
+  # Traces, metrics and logs are only sent when the "observability" profile is on
   otlp:
     metrics:
       export:

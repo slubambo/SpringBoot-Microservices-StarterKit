@@ -68,6 +68,30 @@ spec:
             - name: ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef: { name: env, key: ADMIN_PASSWORD }
+            - name: MAIL_HOST
+              valueFrom:
+                secretKeyRef: { name: env, key: MAIL_HOST }
+            - name: MAIL_PORT
+              valueFrom:
+                secretKeyRef: { name: env, key: MAIL_PORT }
+            - name: MAIL_USERNAME
+              valueFrom:
+                secretKeyRef: { name: env, key: MAIL_USERNAME }
+            - name: MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: env, key: MAIL_PASSWORD }
+            - name: MAIL_TLS_REQUIRED
+              valueFrom:
+                secretKeyRef: { name: env, key: MAIL_TLS_REQUIRED }
+            - name: MAIL_FROM
+              valueFrom:
+                secretKeyRef: { name: env, key: MAIL_FROM }
+            - name: WEB_APP_URL
+              valueFrom:
+                secretKeyRef: { name: env, key: WEB_APP_URL }
+            - name: EMAIL_CONFIRMATION_REQUIRED
+              valueFrom:
+                secretKeyRef: { name: env, key: EMAIL_CONFIRMATION_REQUIRED }
             - name: API_DOCS_ENABLED
               valueFrom:
                 secretKeyRef: { name: env, key: API_DOCS_ENABLED }

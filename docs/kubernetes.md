@@ -37,10 +37,11 @@ Make the gateway reachable at the same address as with Docker Compose. Stop the 
 kubectl -n starter-kit port-forward service/api-gateway 18765:8765
 ```
 
-Then open <http://localhost:18765/swagger-ui.html>. To run the smoke test, make the user service reachable too, in another terminal:
+Then open <http://localhost:18765/swagger-ui.html>. To run the smoke test, make the user service and the test mailbox reachable too, each in another terminal:
 
 ```bash
 kubectl -n starter-kit port-forward service/user-service 18000:8000
+kubectl -n starter-kit port-forward service/mail 18025:8025
 ```
 
 ```bash
@@ -83,6 +84,7 @@ kubectl -n starter-kit exec postgres-0 -- /docker-entrypoint-initdb.d/create-dat
 Go through [the security checklist](security.md#before-you-go-to-production) first. Then, for Kubernetes:
 
 - **Use a managed database**, or an operator that takes care of backups. Set `DB_HOST` in each service, and take `k8s/postgres.yaml` out of `kustomization.yaml`.
+- **Use your own mail server**, with the `MAIL_` settings in `.env`, and take `k8s/mail.yaml` out of `kustomization.yaml`.
 - **Use your own images, with a fixed version** instead of `latest`, so that you know what runs and can go back. Add an entry for each service to `kustomization.yaml`:
 
   ```yaml

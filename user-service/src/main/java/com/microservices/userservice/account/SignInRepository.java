@@ -19,6 +19,10 @@ interface SignInRepository extends JpaRepository<SignIn, UUID> {
 	void endAll(Long userId);
 
 	@Modifying
+	@Query("delete from SignIn signIn where signIn.user.id = :userId and signIn.id <> :signInToKeep")
+	void endOthers(Long userId, UUID signInToKeep);
+
+	@Modifying
 	@Query("delete from SignIn signIn where signIn.user.id = :userId and signIn.expiresAt < :now")
 	void forgetExpired(Long userId, Instant now);
 

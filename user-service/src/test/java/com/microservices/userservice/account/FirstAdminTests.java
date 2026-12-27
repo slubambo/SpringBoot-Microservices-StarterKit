@@ -8,6 +8,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -28,7 +29,7 @@ class FirstAdminTests {
 
 	@Test
 	void theServiceStillStartsWhenTheEmailIsTaken() {
-		given(accounts.create(any(), any())).willThrow(new ResponseStatusException(HttpStatus.CONFLICT));
+		given(accounts.create(any(), any(), anyBoolean())).willThrow(new ResponseStatusException(HttpStatus.CONFLICT));
 
 		assertThatCode(() -> start("boss", "taken@example.com", "secret-1")).doesNotThrowAnyException();
 	}

@@ -46,6 +46,30 @@ The gateway checks every minute whether someone is still signed in, and with whi
 
 If the user service is away, people who used a service in the last 15 minutes can go on using it until their last token for that service expires, which is at most 15 minutes. That includes someone who was suspended just before the user service went away. [Decision 5](adr/0005-the-gateway-checks-sign-ins.md) explains why it works this way.
 
+## Passwords and email addresses
+
+These requests go to the gateway, like all others:
+
+| Request | Body | What it does |
+| --- | --- | --- |
+| `POST /auth/change-password` | `currentPassword`, `newPassword` | Changes the password of the signed-in user, and ends their other sign-ins |
+| `POST /auth/forgot-password` | `email` | Sends a link to choose a new password |
+| `POST /auth/reset-password` | `token`, `newPassword` | Sets a new password with the token from that link, and ends all of the user's sign-ins |
+| `POST /auth/confirm-email` | `token` | Confirms an email address with the token from the link that a new user gets |
+| `POST /auth/resend-confirmation` | `email` | Sends that link again |
+
+A link works once. It expires after an hour for a password, and after a day for an address. A user gets at most one email of each kind per minute. If the mail server is away, the email is not sent later, but the user can ask for another one.
+
+Asking for a link gives the same answer whether or not there is an account with that address. Signing up does not hide this: it refuses an address that is already taken.
+
+**Your web app needs two pages**, because the kit has none itself. The links lead to `/reset-password` and `/confirm-email` at `WEB_APP_URL`, with the token at the end: `https://shop.example/reset-password#token=...`. Read it with `location.hash` and send it in the request above. The part after `#` is not sent to web servers, so the token does not end up in their logs. On the page for confirming an address, wait until the user presses a button. Some mail programs open links by themselves to check them, and that would use the link up.
+
+**During development**, a test mailbox catches every email. Open <http://localhost:18025> to read them.
+
+**To let people sign in only after they have confirmed their address**, set `EMAIL_CONFIRMATION_REQUIRED=true` in `.env`. This also applies to accounts that existed before, so give people a way to ask for the link again. The first administrator does not need to confirm.
+
+To change the texts of the emails, edit `AccountEmails` in the user service.
+
 ## Protecting an endpoint
 
 Every endpoint needs a valid token unless its path is listed in `app.security.public-paths`.
@@ -70,7 +94,7 @@ Add `rate-limit` to `COMPOSE_PROFILES` in `.env` to slow down password guessing:
 COMPOSE_PROFILES=rate-limit
 ```
 
-Each client address can then try to sign in or sign up 10 times, and gets one more try every 6 seconds. After that the gateway answers `429`. Change the number with `SIGN_IN_ATTEMPTS_PER_MINUTE`. The count is kept in Valkey, the open-source continuation of Redis, so all copies of the gateway share it.
+Each client address can then try to sign in 10 times, and gets one more try every 6 seconds. Signing up and the requests about [passwords and email addresses](#passwords-and-email-addresses) count too. After that the gateway answers `429`. Change the number with `SIGN_IN_ATTEMPTS_PER_MINUTE`. The count is kept in Valkey, the open-source continuation of Redis, so all copies of the gateway share it.
 
 If Valkey is down, people can still sign in, without the limit.
 
@@ -98,7 +122,9 @@ echo 'JWT_PRIVATE_KEY_LOCATION=file:/run/secrets/jwt.pem' >> .env
 openssl rand -hex 24
 ```
 
-**Set `CORS_ALLOWED_ORIGINS`** to the address of your web app.
+**Set `CORS_ALLOWED_ORIGINS` and `WEB_APP_URL`** to the address of your web app.
+
+**Set your own mail server** with the `MAIL_` settings in `.env`, and `MAIL_TLS_REQUIRED=true`. Otherwise every email stays in the test mailbox, where nobody gets it. The connection starts with STARTTLS, which mail servers usually offer on port 587. Then remove `mail` from `docker-compose.yml`, because you no longer need the test mailbox.
 
 **Turn off the API docs** with `API_DOCS_ENABLED=false`, unless your API is meant to be public.
 

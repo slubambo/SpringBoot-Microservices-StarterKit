@@ -32,33 +32,39 @@ public class AccountService {
 
 	private final TokenService tokens;
 
+	private final EmailLinks links;
+
+	private final EmailSettings emailSettings;
+
 	private final ApplicationEventPublisher events;
 
 	private final String hashForUnknownUsers;
 
 	AccountService(UserRepository users, SignInRepository signIns, PasswordEncoder passwordEncoder,
 			ApplicationEventPublisher events,
-			TokenService tokens) {
+			TokenService tokens, EmailLinks links, EmailSettings emailSettings) {
 		this.users = users;
 		this.signIns = signIns;
 		this.passwordEncoder = passwordEncoder;
 		this.tokens = tokens;
+		this.links = links;
+		this.emailSettings = emailSettings;
 		this.events = events;
 		this.hashForUnknownUsers = passwordEncoder.encode("no user has this password");
 	}
 
 	@Transactional
 	public AccountDetails signUp(SignUpRequest request) {
-		return create(request, Set.of(Role.USER));
+		return create(request, Set.of(Role.USER), false);
 	}
 
 	@Transactional
-	AccountDetails create(SignUpRequest request, Set<Role> roles) {
-		if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That password is too long.");
-		}
+	AccountDetails create(SignUpRequest request, Set<Role> roles, boolean emailConfirmed) {
 		User user = new User(request.name(), request.username(), request.email(),
-				passwordEncoder.encode(request.password()), roles);
+				encode(request.password()), roles);
+		if (emailConfirmed) {
+			user.confirmEmail();
+		}
 		// Asking first keeps the address out of the logs, where a refused insert would leave it
 		if (users.existsByUsername(user.getUsername()) || users.existsByEmail(user.getEmail())) {
 			throw taken();
@@ -71,6 +77,13 @@ public class AccountService {
 		}
 		events.publishEvent(new UserSignedUp(UUID.randomUUID(), user.getId(), user.getCreatedAt()));
 		return AccountDetails.of(user);
+	}
+
+	private String encode(String password) {
+		if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That password is too long.");
+		}
+		return passwordEncoder.encode(password);
 	}
 
 	private static ResponseStatusException taken() {
@@ -91,6 +104,9 @@ public class AccountService {
 		if (user.getStatus() != Status.ACTIVE) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is not active.");
 		}
+		if (emailSettings.confirmationRequired() && !user.isEmailConfirmed()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Confirm your email address first.");
+		}
 
 		Instant now = Instant.now();
 		signIns.forgetExpired(user.getId(), now);
@@ -102,6 +118,38 @@ public class AccountService {
 	@Transactional
 	public void signOut(UUID signInId) {
 		signIns.end(signInId);
+	}
+
+	/** Ends the user's other sign-ins, in case someone else knew the old password. */
+	@Transactional
+	public void changePassword(Long id, UUID signInId, ChangePasswordRequest request) {
+		User user = find(id);
+		if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That is not your current password.");
+		}
+		user.setPassword(encode(request.newPassword()));
+		links.cancel(id, EmailLinks.Purpose.CHOOSE_PASSWORD);
+		signIns.endOthers(id, signInId);
+	}
+
+	/** Sets a new password with a link from an email, and ends all of the user's sign-ins. */
+	@Transactional
+	public void resetPassword(ResetPasswordRequest request) {
+		User user = userOf(request.token(), EmailLinks.Purpose.CHOOSE_PASSWORD);
+		user.setPassword(encode(request.newPassword()));
+		user.confirmEmail(); // They could read the email
+		signIns.endAll(user.getId());
+	}
+
+	@Transactional
+	public void confirmEmail(String token) {
+		userOf(token, EmailLinks.Purpose.CONFIRM_EMAIL).confirmEmail();
+	}
+
+	/** If the request fails after this, the transaction is undone and the link still works. */
+	private User userOf(String token, EmailLinks.Purpose purpose) {
+		return links.use(token, purpose).map(this::find).orElseThrow(() -> new ResponseStatusException(
+				HttpStatus.BAD_REQUEST, "This link does not work any more. Ask for a new one."));
 	}
 
 	/** The user who signed in, unless they have signed out since or their account is no longer active. */

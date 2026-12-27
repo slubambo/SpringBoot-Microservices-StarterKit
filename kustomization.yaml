@@ -7,6 +7,7 @@ namespace: starter-kit
 resources:
   - k8s/namespace.yaml
   - k8s/postgres.yaml
+  - k8s/mail.yaml
   - k8s/user-service.yaml
   - k8s/template-service.yaml
   - k8s/api-gateway.yaml

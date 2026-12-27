@@ -2,3 +2,8 @@
 eureka:
   client:
     enabled: false
+
+# Tests must not send emails to a test mailbox that happens to be running
+spring:
+  mail:
+    port: 1
