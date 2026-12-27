@@ -4,6 +4,8 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.microservices.test.TestDatabase;
+import com.microservices.userservice.account.AccountService;
+import com.microservices.userservice.account.SignUpRequest;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static com.microservices.test.Requests.send;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -43,6 +46,12 @@ class OutboxTests {
 
 	@Autowired
 	private Outbox outbox;
+
+	@Autowired
+	private AccountService accounts;
+
+	@Autowired
+	private TransactionTemplate transaction;
 
 	@Autowired
 	private JdbcClient database;
@@ -86,11 +95,13 @@ class OutboxTests {
 	}
 
 	@Test
-	void aRefusedSignUpIsNotAnnounced() throws InterruptedException {
-		signUp("carol", 201);
-		database.sql("delete from outbox").update();
+	void aSignUpThatIsUndoneIsNotAnnounced() throws InterruptedException {
+		transaction.executeWithoutResult(status -> {
+			accounts.signUp(new SignUpRequest("Carol", "carol", "carol@example.com", "correct-horse"));
+			assertThat(eventsWaiting()).isEqualTo(1);
+			status.setRollbackOnly();
+		});
 
-		signUp("carol", 409);
 		outbox.send();
 
 		assertThat(eventsWaiting()).isZero();

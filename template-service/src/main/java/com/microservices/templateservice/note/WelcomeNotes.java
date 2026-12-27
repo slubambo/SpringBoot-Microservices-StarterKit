@@ -67,6 +67,7 @@ class WelcomeNotes {
 		CommonErrorHandler setFailedEventsAside(KafkaTemplate<Object, Object> kafka) {
 			ExponentialBackOffWithMaxRetries wait = new ExponentialBackOffWithMaxRetries(6);
 			wait.setInitialInterval(1000);
+			wait.setMultiplier(2);
 			return new DefaultErrorHandler(new DeadLetterPublishingRecoverer(kafka), wait);
 		}
 
