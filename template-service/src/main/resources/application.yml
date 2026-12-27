@@ -16,9 +16,6 @@ spring:
       connect-timeout: 1s
       read-timeout: 3s
   cloud:
-    config:
-      import-check:
-        enabled: false # The config server is only used when the "config-server" profile is on
     circuitbreaker:
       resilience4j:
         # Stay on the request thread, which knows who the caller is. The timeouts above limit the wait.

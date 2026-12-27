@@ -2,9 +2,6 @@ spring:
   application:
     name: api-gateway
   cloud:
-    config:
-      import-check:
-        enabled: false # The config server is only used when the "config-server" profile is on
     gateway:
       server:
         webflux:

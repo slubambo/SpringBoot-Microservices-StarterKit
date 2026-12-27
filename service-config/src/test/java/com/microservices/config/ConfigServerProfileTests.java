@@ -79,7 +79,7 @@ class ConfigServerProfileTests {
 	private ConfigurableApplicationContext startService(String... arguments) {
 		return new SpringApplicationBuilder(Service.class).web(WebApplicationType.NONE)
 				.properties("spring.application.name=orders-service", "greeting=from the service itself",
-						"spring.cloud.config.import-check.enabled=false", "CONFIG_SERVER_PASSWORD=secret",
+						"CONFIG_SERVER_PASSWORD=secret",
 						"CONFIG_SERVER_URL=http://localhost:" + configServer.getAddress().getPort())
 				.run(arguments);
 	}
