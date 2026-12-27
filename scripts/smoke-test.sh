@@ -33,5 +33,7 @@ check "gateway is healthy" 200 "$GATEWAY/actuator/health"
 check "sign-up rejects invalid input" 400 -X POST "$GATEWAY/auth/sign-up" -H "$JSON" -d '{"username":"x"}'
 check "sign-up creates an account" 201 -X POST "$GATEWAY/auth/sign-up" -H "$JSON" \
   -d "{\"name\":\"Smoke Test\",\"username\":\"$NAME\",\"email\":\"$NAME@example.com\",\"password\":\"smoke-test-1\"}"
+check "the new user can sign in" 200 -X POST "$GATEWAY/auth/sign-in" -H "$JSON" \
+  -d "{\"usernameOrEmail\":\"$NAME\",\"password\":\"smoke-test-1\"}"
 
 echo "All checks passed."
