@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import com.microservices.userservice.token.TokenService;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,20 +32,26 @@ public class AccountService {
 
 	private final TokenService tokens;
 
+	private final ApplicationEventPublisher events;
+
 	private final String hashForUnknownUsers;
 
-	AccountService(UserRepository users, SignInRepository signIns, PasswordEncoder passwordEncoder, TokenService tokens) {
+	AccountService(UserRepository users, SignInRepository signIns, PasswordEncoder passwordEncoder, TokenService tokens,
+			ApplicationEventPublisher events) {
 		this.users = users;
 		this.signIns = signIns;
 		this.passwordEncoder = passwordEncoder;
 		this.tokens = tokens;
+		this.events = events;
 		this.hashForUnknownUsers = passwordEncoder.encode("no user has this password");
 	}
 
+	@Transactional
 	public AccountDetails signUp(SignUpRequest request) {
 		return create(request, Set.of(Role.USER));
 	}
 
+	@Transactional
 	AccountDetails create(SignUpRequest request, Set<Role> roles) {
 		if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That password is too long.");
@@ -56,11 +63,13 @@ public class AccountService {
 			throw taken();
 		}
 		try {
-			return AccountDetails.of(users.saveAndFlush(user));
+			users.saveAndFlush(user);
 		}
 		catch (DataIntegrityViolationException ex) { // Someone else took it just now
 			throw taken();
 		}
+		events.publishEvent(new UserSignedUp(UUID.randomUUID(), user.getId(), user.getCreatedAt()));
+		return AccountDetails.of(user);
 	}
 
 	private static ResponseStatusException taken() {

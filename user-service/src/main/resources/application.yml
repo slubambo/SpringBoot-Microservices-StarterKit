@@ -15,6 +15,15 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+  kafka: # Only used by the "events" profile
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:29092}
+    template:
+      observation-enabled: true # Shows events in traces
+    admin:
+      operation-timeout: 5s # Start without Kafka if it is away
+    producer:
+      properties:
+        max.block.ms: 3000 # If Kafka is away, stop waiting and try again later
   cloud:
     config:
       import-check:
@@ -54,6 +63,8 @@ app:
       template-service:
         secret: ${TEMPLATE_SERVICE_SECRET:template-service-dev-only}
         may-call: user-service
+  events:
+    send-every: 1s
   # Creates the first administrator. Leave empty to create none.
   admin:
     username: ${ADMIN_USERNAME:}

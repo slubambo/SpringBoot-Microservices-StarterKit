@@ -6,6 +6,7 @@
 
 - The naming server asks for a password, `NAMING_SERVER_PASSWORD`. **If you made your own services with 2.0.0**, copy the new `EUREKA_DEFAULT_ZONE` line from `template-service` in `docker-compose.yml` to each of them, and the new `defaultZone` line in its `application.yml`. Without it they cannot register.
 - Users can sign out, with `POST /auth/sign-out`. [Suspending a user or changing their roles](docs/security.md#ending-a-sign-in) now takes effect within a minute, instead of when their token expires. Everyone has to sign in again once after the update.
+- Optional: [events between services](docs/events.md) through Kafka, with an example that gives each new user a welcome note. Turn it on with `events` in `COMPOSE_PROFILES`.
 - Optional: a [config server](docs/config-server.md) that hands out settings for all services from one folder or Git repository. Turn it on with `config-server` in `COMPOSE_PROFILES`.
 
 ### Changed

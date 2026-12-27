@@ -72,7 +72,7 @@ docker compose up -d --build --wait
 To include the optional parts, as CI does:
 
 ```bash
-export COMPOSE_PROFILES=observability,rate-limit,config-server
+export COMPOSE_PROFILES=observability,rate-limit,config-server,events
 docker compose up -d --build --wait
 ./scripts/smoke-test.sh
 ```

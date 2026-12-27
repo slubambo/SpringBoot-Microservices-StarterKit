@@ -17,6 +17,14 @@ public abstract class UserDateAudit extends DateAudit {
 	@LastModifiedBy
 	private Long updatedBy;
 
+	/** Only needed outside a request, for example when reacting to an event. Otherwise the caller is filled in. */
+	protected void changedBy(Long userId) {
+		if (createdBy == null) {
+			createdBy = userId;
+		}
+		updatedBy = userId;
+	}
+
 	public Long getCreatedBy() {
 		return createdBy;
 	}

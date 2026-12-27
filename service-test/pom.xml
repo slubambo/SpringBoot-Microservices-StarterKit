@@ -10,7 +10,7 @@
 
 	<artifactId>service-test</artifactId>
 	<name>service-test</name>
-	<description>Test helpers: a throwaway database and a stand-in for the user service</description>
+	<description>Test helpers: a throwaway database and Kafka, and a stand-in for the user service</description>
 
 	<dependencies>
 		<dependency>
@@ -24,6 +24,10 @@
 		<dependency>
 			<groupId>org.testcontainers</groupId>
 			<artifactId>testcontainers-postgresql</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-kafka</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.security</groupId>
