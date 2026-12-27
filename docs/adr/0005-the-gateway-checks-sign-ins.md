@@ -12,5 +12,5 @@ In 2.0 a suspended user could go on until their token expired, and nobody could 
 
 - It can take up to a minute before a suspension, new roles, or signing out through another copy of the gateway takes effect.
 - The user service gets one small request a minute for each active user and service.
-- When the user service is away, the gateway goes on with the last token it got, for up to 15 minutes. That is safe, because nobody can sign out or be suspended during that time either.
+- When the user service is away, the gateway goes on with the last token it got until that token expires, which is at most 15 minutes. It tries again every 10 seconds. Someone who was suspended just before the user service went away can go on for that long too. We accept that, because otherwise nobody could work while the user service is away.
 - `JWT_LIFETIME` is now only how long people stay signed in, so it can be longer than before.

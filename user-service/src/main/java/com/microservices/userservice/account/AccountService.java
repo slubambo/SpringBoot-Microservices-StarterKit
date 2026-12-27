@@ -91,7 +91,7 @@ public class AccountService {
 
 	@Transactional
 	public void signOut(UUID signInId) {
-		signIns.deleteById(signInId);
+		signIns.end(signInId);
 	}
 
 	/** The user who signed in, unless they have signed out since or their account is no longer active. */
